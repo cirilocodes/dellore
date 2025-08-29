@@ -36,35 +36,25 @@ export function Navigation() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex-shrink-0">
-            <Link href="/">
-              <a className="text-2xl font-display font-semibold tracking-wide diamond-accent" data-testid="logo-home">
-                Dellore
-              </a>
+            <Link href="/" className="text-2xl font-display font-semibold tracking-wide diamond-accent" data-testid="logo-home">
+              Dellore
             </Link>
           </div>
 
           {/* Desktop Navigation */}
           <div className="hidden md:block">
             <div className="ml-10 flex items-baseline space-x-8">
-              <Link href="/collections">
-                <a className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-collections">
-                  Collections
-                </a>
+              <Link href="/collections" className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-collections">
+                Collections
               </Link>
-              <Link href="/collections/new-in">
-                <a className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-new-in">
-                  New In
-                </a>
+              <Link href="/collections/new-in" className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-new-in">
+                New In
               </Link>
-              <Link href="/collections/essentials">
-                <a className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-essentials">
-                  Essentials
-                </a>
+              <Link href="/collections/essentials" className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-essentials">
+                Essentials
               </Link>
-              <Link href="/collections/signature">
-                <a className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-signature">
-                  Signature
-                </a>
+              <Link href="/collections/signature" className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-signature">
+                Signature
               </Link>
             </div>
           </div>
@@ -136,7 +126,7 @@ export function Navigation() {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="flex items-center space-x-2" data-testid="button-user-menu">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={user?.profileImageUrl} alt={user?.firstName || "User"} />
+                      <AvatarImage src={user?.profileImageUrl || undefined} alt={user?.firstName || "User"} />
                       <AvatarFallback>
                         {user?.firstName?.[0] || user?.email?.[0]?.toUpperCase() || "U"}
                       </AvatarFallback>
