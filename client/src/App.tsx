@@ -1,0 +1,49 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Switch, Route } from "wouter";
+import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/toaster";
+import { queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
+
+import Home from "@/pages/home";
+import Landing from "@/pages/landing";
+import AdminDashboard from "@/pages/admin/dashboard";
+import AdminFeaturedProducts from "@/pages/admin/featured-products";
+import Collections from "@/pages/collections/index";
+import ProductPage from "@/pages/collections/product";
+import Account from "@/pages/account";
+import NotFound from "@/pages/not-found";
+
+function Router() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  return (
+    <Switch>
+      {isLoading || !isAuthenticated ? (
+        <Route path="/" component={Landing} />
+      ) : (
+        <>
+          <Route path="/" component={Home} />
+          <Route path="/account" component={Account} />
+        </>
+      )}
+      
+      <Route path="/collections" component={Collections} />
+      <Route path="/collections/:slug" component={ProductPage} />
+      <Route path="/admin" component={AdminDashboard} />
+      <Route path="/admin/featured-products" component={AdminFeaturedProducts} />
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <Router />
+        <Toaster />
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}

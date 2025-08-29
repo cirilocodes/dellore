@@ -1,0 +1,234 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Light theme colors (silver design tokens) */
+  --background: hsl(40, 20%, 97%);
+  --foreground: hsl(240, 8%, 4%);
+  --card: hsl(40, 20%, 99%);
+  --card-foreground: hsl(240, 8%, 4%);
+  --popover: hsl(40, 20%, 99%);
+  --popover-foreground: hsl(240, 8%, 4%);
+  --primary: hsl(222, 10%, 55%);
+  --primary-foreground: hsl(40, 20%, 97%);
+  --secondary: hsl(40, 8%, 92%);
+  --secondary-foreground: hsl(240, 8%, 4%);
+  --muted: hsl(40, 8%, 92%);
+  --muted-foreground: hsl(240, 5%, 45%);
+  --accent: hsl(222, 10%, 55%);
+  --accent-foreground: hsl(40, 20%, 97%);
+  --destructive: hsl(0, 63%, 61%);
+  --destructive-foreground: hsl(40, 20%, 97%);
+  --border: hsl(40, 8%, 87%);
+  --input: hsl(40, 8%, 87%);
+  --ring: hsl(222, 10%, 55%);
+  --success: hsl(162, 63%, 55%);
+  --warning: hsl(43, 84%, 57%);
+  --danger: hsl(0, 63%, 61%);
+  --radius: 0.5rem;
+  
+  /* Chart colors */
+  --chart-1: hsl(222, 10%, 55%);
+  --chart-2: hsl(162, 63%, 55%);
+  --chart-3: hsl(43, 84%, 57%);
+  --chart-4: hsl(147, 79%, 42%);
+  --chart-5: hsl(340, 75%, 51%);
+  
+  /* Sidebar colors */
+  --sidebar: hsl(40, 20%, 99%);
+  --sidebar-foreground: hsl(240, 8%, 4%);
+  --sidebar-primary: hsl(222, 10%, 55%);
+  --sidebar-primary-foreground: hsl(40, 20%, 97%);
+  --sidebar-accent: hsl(222, 10%, 55%);
+  --sidebar-accent-foreground: hsl(40, 20%, 97%);
+  --sidebar-border: hsl(40, 8%, 87%);
+  --sidebar-ring: hsl(222, 10%, 55%);
+}
+
+.dark {
+  /* Dark theme colors (silver design tokens) */
+  --background: hsl(240, 8%, 4%);
+  --foreground: hsl(40, 8%, 97%);
+  --card: hsl(240, 6%, 7%);
+  --card-foreground: hsl(40, 8%, 97%);
+  --popover: hsl(240, 6%, 7%);
+  --popover-foreground: hsl(40, 8%, 97%);
+  --primary: hsl(222, 10%, 78%);
+  --primary-foreground: hsl(240, 8%, 4%);
+  --secondary: hsl(240, 4%, 16%);
+  --secondary-foreground: hsl(40, 8%, 97%);
+  --muted: hsl(240, 4%, 16%);
+  --muted-foreground: hsl(240, 5%, 45%);
+  --accent: hsl(222, 10%, 78%);
+  --accent-foreground: hsl(240, 8%, 4%);
+  --destructive: hsl(0, 63%, 61%);
+  --destructive-foreground: hsl(40, 8%, 97%);
+  --border: hsl(240, 6%, 12%);
+  --input: hsl(240, 6%, 12%);
+  --ring: hsl(222, 10%, 78%);
+  --success: hsl(162, 63%, 55%);
+  --warning: hsl(43, 84%, 57%);
+  --danger: hsl(0, 63%, 61%);
+  
+  /* Chart colors */
+  --chart-1: hsl(222, 10%, 78%);
+  --chart-2: hsl(162, 63%, 55%);
+  --chart-3: hsl(43, 84%, 57%);
+  --chart-4: hsl(147, 79%, 42%);
+  --chart-5: hsl(340, 75%, 51%);
+  
+  /* Sidebar colors */
+  --sidebar: hsl(240, 6%, 7%);
+  --sidebar-foreground: hsl(40, 8%, 97%);
+  --sidebar-primary: hsl(222, 10%, 78%);
+  --sidebar-primary-foreground: hsl(240, 8%, 4%);
+  --sidebar-accent: hsl(222, 10%, 78%);
+  --sidebar-accent-foreground: hsl(240, 8%, 4%);
+  --sidebar-border: hsl(240, 6%, 12%);
+  --sidebar-ring: hsl(222, 10%, 78%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  
+  h1, h2 {
+    @apply font-display;
+  }
+  
+  h3, h4, h5, h6 {
+    @apply font-sans;
+  }
+}
+
+@layer components {
+  /* Brand gradient using silver tones */
+  .brand-gradient {
+    background: linear-gradient(90deg, hsl(222, 10%, 78%) 0%, hsl(225, 13%, 91%) 100%);
+  }
+
+  /* Diamond accent for brand logo */
+  .diamond-accent::after {
+    content: "◊";
+    display: inline-block;
+    margin-left: 0.25rem;
+    color: var(--accent);
+    font-size: 0.8em;
+    transform: translateY(-0.1em);
+  }
+
+  /* Hover lift effect for cards */
+  .hover-lift {
+    transition: all 0.3s ease;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.25);
+  }
+
+  .dark .hover-lift:hover {
+    box-shadow: 0 20px 40px -12px rgba(255, 255, 255, 0.1);
+  }
+
+  /* Text shadow for hero text */
+  .text-shadow {
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  }
+
+  .dark .text-shadow {
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+}
+
+@layer utilities {
+  /* Custom animations */
+  .animate-fade-in {
+    animation: fadeIn 0.6s ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.8s ease-out;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  /* Stagger animation for grids */
+  .stagger-animation > * {
+    animation-delay: calc(var(--stagger, 0) * 100ms);
+  }
+}
+
+@keyframes fadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--muted);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border-radius: 3px;
+}
+
+/* Focus styles for accessibility */
+*:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Ensure good contrast for text */
+.text-contrast-safe {
+  color: var(--foreground);
+  background-color: var(--background);
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
