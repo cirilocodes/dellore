@@ -167,7 +167,7 @@ export default function AddFromInventoryPage() {
       basePrice: sellingPrice,
       sku: selectedSupplierProduct.supplierSku,
       supplierProductId: selectedSupplierProduct.id,
-      collectionId: collectionId || null,
+      collectionId: collectionId === "none" ? null : collectionId || null,
       stockQuantity: stockQuantity,
       imageUrls: selectedSupplierProduct.imageUrls || [],
       status: status,
@@ -505,7 +505,7 @@ export default function AddFromInventoryPage() {
                       <SelectValue placeholder="Select collection" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">No collection</SelectItem>
+                      <SelectItem value="none">No collection</SelectItem>
                       {collections.map((collection) => (
                         <SelectItem key={collection.id} value={collection.id}>
                           {collection.name}
