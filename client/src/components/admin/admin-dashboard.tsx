@@ -444,6 +444,93 @@ export function AdminDashboard() {
           </div>
         </TabsContent>
         
+        <TabsContent value="products" className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Quick Actions */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Package className="w-5 h-5" />
+                  Quick Actions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button asChild className="w-full" data-testid="button-add-product">
+                  <a href="/admin/simple-add-product">Add New Product</a>
+                </Button>
+                <Button variant="outline" asChild className="w-full" data-testid="button-manage-drafts">
+                  <a href="/admin/products?status=draft">Manage Draft Products</a>
+                </Button>
+                <Button variant="outline" asChild className="w-full" data-testid="button-published-products">
+                  <a href="/admin/products?status=published">Published Products</a>
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Product Stats */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Product Statistics</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">Total Products</span>
+                    <span className="font-medium">{allProducts.length}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">Published</span>
+                    <span className="font-medium text-green-600">
+                      {allProducts.filter((p: any) => p.status === 'published').length}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">Drafts</span>
+                    <span className="font-medium text-yellow-600">
+                      {allProducts.filter((p: any) => p.status === 'draft').length}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">Low Stock</span>
+                    <span className="font-medium text-red-600">
+                      {allProducts.filter((p: any) => p.stockQuantity < 5).length}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Recent Products */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Products</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {allProducts.slice(0, 3).map((product: any) => (
+                    <div key={product.id} className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-muted rounded-lg flex items-center justify-center">
+                        <Package className="w-5 h-5 text-muted-foreground" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{product.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {product.status === 'published' ? 'Published' : 'Draft'}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                  {allProducts.length === 0 && (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      No products yet. Create your first product!
+                    </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+        
         <TabsContent value="procurement" className="space-y-6">
           <ProcurementManagement />
         </TabsContent>

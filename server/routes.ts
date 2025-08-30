@@ -6,6 +6,11 @@ import { z } from "zod";
 import { insertProductSchema, insertFeaturedProductSchema, insertCollectionSchema, loginUserSchema, registerUserSchema, insertSupplierSchema, insertSupplierProductSchema, insertOrderSchema, insertReviewSchema, insertReviewRequestSchema, ORDER_STATUSES } from "@shared/schema";
 import { calculatePricing, type PricingInput } from "@shared/pricing";
 import { paystackService } from "./paystack";
+import {
+  ObjectStorageService,
+  ObjectNotFoundError,
+} from "./objectStorage";
+import { ObjectPermission } from "./objectAcl";
 
 // Authentication middleware
 function requireAuth(req: any, res: any, next: any) {
@@ -1296,6 +1301,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error exporting financial report:", error);
       res.status(500).json({ message: "Failed to export report" });
+    }
+  });
+
+  // Object Storage Routes for Product Images
+  const objectStorageService = new ObjectStorageService();
+
+  // Endpoint for getting upload URL for product images
+  app.post('/api/objects/upload', requireAdmin, async (req, res) => {
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error('Error getting upload URL:', error);
+      res.status(500).json({ error: 'Failed to get upload URL' });
+    }
+  });
+
+  // Endpoint for setting ACL policy for product images (make them public)
+  app.put('/api/product-images', requireAdmin, async (req, res) => {
+    try {
+      if (!req.body.imageURL) {
+        return res.status(400).json({ error: 'imageURL is required' });
+      }
+
+      const userId = req.user?.id;
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.imageURL,
+        {
+          owner: userId,
+          visibility: 'public', // Product images should be public
+        }
+      );
+
+      res.status(200).json({
+        objectPath: objectPath,
+      });
+    } catch (error) {
+      console.error('Error setting product image ACL:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  // Endpoint for serving product images
+  app.get('/objects/:objectPath(*)', async (req, res) => {
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(
+        req.path,
+      );
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error('Error serving object:', error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
+  // Endpoint for serving public assets (for any future public assets)
+  app.get('/public-objects/:filePath(*)', async (req, res) => {
+    try {
+      const filePath = req.params.filePath;
+      const file = await objectStorageService.searchPublicObject(filePath);
+      if (!file) {
+        return res.status(404).json({ error: 'File not found' });
+      }
+      objectStorageService.downloadObject(file, res);
+    } catch (error) {
+      console.error('Error searching for public object:', error);
+      return res.status(500).json({ error: 'Internal server error' });
     }
   });
 
