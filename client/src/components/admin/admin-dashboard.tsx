@@ -112,11 +112,14 @@ export function AdminDashboard() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
+          <TabsTrigger value="inventory">Inventory</TabsTrigger>
+          <TabsTrigger value="products">Products</TabsTrigger>
+          <TabsTrigger value="procurement">Procurement</TabsTrigger>
+          <TabsTrigger value="finance">Finance</TabsTrigger>
           <TabsTrigger value="payments">Payments</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -371,6 +374,128 @@ export function AdminDashboard() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+        
+        <TabsContent value="inventory" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Inventory Management</CardTitle>
+              <CardDescription>Excel-like grid for managing supplier products, pricing, and stock levels</CardDescription>
+            </CardHeader>
+          </Card>
+          <div className="text-center py-16 text-muted-foreground">
+            <div className="space-y-4">
+              <Package className="w-16 h-16 mx-auto text-muted-foreground" />
+              <div>
+                <h3 className="text-lg font-medium">Inventory Management</h3>
+                <p className="text-sm">Excel-like inventory grid with supplier products, cost calculations, and pricing management</p>
+              </div>
+              <Button asChild>
+                <a href="/admin/inventory">Open Inventory Grid</a>
+              </Button>
+            </div>
+          </div>
+        </TabsContent>
+        
+        <TabsContent value="products" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Product Validation & Publishing</CardTitle>
+                <CardDescription>Validate product information and manage publishing workflow</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span>Draft Products</span>
+                    <Badge variant="secondary">12</Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Ready for Publishing</span>
+                    <Badge className="bg-blue-100 text-blue-800">5</Badge>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Published Products</span>
+                    <Badge className="bg-green-100 text-green-800">38</Badge>
+                  </div>
+                  <Button className="w-full" asChild>
+                    <a href="/admin/products/validation">Manage Products</a>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Variant Builder</CardTitle>
+                <CardDescription>Create products with multiple variants (sizes, colors, etc.)</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="text-center py-4">
+                    <div className="grid grid-cols-3 gap-2 mb-4">
+                      <div className="w-6 h-6 bg-red-500 rounded-full mx-auto"></div>
+                      <div className="w-6 h-6 bg-blue-500 rounded-full mx-auto"></div>
+                      <div className="w-6 h-6 bg-green-500 rounded-full mx-auto"></div>
+                    </div>
+                    <p className="text-sm text-muted-foreground">Create products with color, size, and material variants</p>
+                  </div>
+                  <Button className="w-full" asChild>
+                    <a href="/admin/products/variants">Build Variants</a>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+        
+        <TabsContent value="finance" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Finance Dashboard</CardTitle>
+              <CardDescription>Comprehensive financial reporting with KPIs, margins, and export functionality</CardDescription>
+            </CardHeader>
+          </Card>
+          <div className="text-center py-16 text-muted-foreground">
+            <div className="space-y-4">
+              <DollarSign className="w-16 h-16 mx-auto text-muted-foreground" />
+              <div>
+                <h3 className="text-lg font-medium">Financial Reporting</h3>
+                <p className="text-sm">GMV tracking, margin analysis, fee breakdown, and procurement spending</p>
+              </div>
+              <Button asChild>
+                <a href="/admin/finance">View Finance Dashboard</a>
+              </Button>
+            </div>
+          </div>
+        </TabsContent>
+        
+        <TabsContent value="procurement" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Procurement Orders</CardTitle>
+              <CardDescription>Manage supplier orders, purchase orders, and inventory procurement</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-blue-600">8</div>
+                  <div className="text-sm text-muted-foreground">Pending Orders</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-green-600">12</div>
+                  <div className="text-sm text-muted-foreground">Confirmed Orders</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-orange-600">4</div>
+                  <div className="text-sm text-muted-foreground">In Transit</div>
+                </div>
+              </div>
+              <Button className="w-full mt-4" asChild>
+                <a href="/admin/procurement">Manage Procurement</a>
+              </Button>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

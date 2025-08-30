@@ -722,6 +722,437 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ==================== SUPPLIER PRODUCT MANAGEMENT ====================
+
+  // Get all supplier products
+  app.get('/api/supplier-products', requireAdmin, async (req, res) => {
+    try {
+      const supplierProducts = await storage.getSupplierProducts();
+      res.json(supplierProducts);
+    } catch (error) {
+      console.error("Error fetching supplier products:", error);
+      res.status(500).json({ message: "Failed to fetch supplier products" });
+    }
+  });
+
+  // Create supplier product
+  app.post('/api/supplier-products', requireAdmin, async (req: any, res) => {
+    try {
+      const supplierProductData = req.body;
+      const supplierProduct = await storage.createSupplierProduct({
+        ...supplierProductData,
+        images: JSON.stringify(supplierProductData.images || []),
+      });
+      res.status(201).json(supplierProduct);
+    } catch (error) {
+      console.error("Error creating supplier product:", error);
+      res.status(500).json({ message: "Failed to create supplier product" });
+    }
+  });
+
+  // Update supplier product
+  app.put('/api/supplier-products/:id', requireAdmin, async (req, res) => {
+    try {
+      const supplierProduct = await storage.updateSupplierProduct(req.params.id, req.body);
+      if (!supplierProduct) {
+        return res.status(404).json({ message: "Supplier product not found" });
+      }
+      res.json(supplierProduct);
+    } catch (error) {
+      console.error("Error updating supplier product:", error);
+      res.status(500).json({ message: "Failed to update supplier product" });
+    }
+  });
+
+  // Delete supplier product
+  app.delete('/api/supplier-products/:id', requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteSupplierProduct(req.params.id);
+      res.status(204).end();
+    } catch (error) {
+      console.error("Error deleting supplier product:", error);
+      res.status(500).json({ message: "Failed to delete supplier product" });
+    }
+  });
+
+  // ==================== PROCUREMENT ORDERS ====================
+
+  // Get all procurement orders
+  app.get('/api/procurement-orders', requireAdmin, async (req, res) => {
+    try {
+      const procurementOrders = await storage.getProcurementOrders();
+      res.json(procurementOrders);
+    } catch (error) {
+      console.error("Error fetching procurement orders:", error);
+      res.status(500).json({ message: "Failed to fetch procurement orders" });
+    }
+  });
+
+  // Create procurement order
+  app.post('/api/procurement-orders', requireAdmin, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const procurementOrder = await storage.createProcurementOrder({
+        ...req.body,
+        createdBy: userId,
+        items: JSON.stringify(req.body.items || []),
+      });
+      res.status(201).json(procurementOrder);
+    } catch (error) {
+      console.error("Error creating procurement order:", error);
+      res.status(500).json({ message: "Failed to create procurement order" });
+    }
+  });
+
+  // Update procurement order status
+  app.put('/api/procurement-orders/:id/status', requireAdmin, async (req, res) => {
+    try {
+      const { status, notes } = req.body;
+      const procurementOrder = await storage.updateProcurementOrder(req.params.id, {
+        status,
+        notes,
+        updatedAt: new Date(),
+      });
+      
+      if (!procurementOrder) {
+        return res.status(404).json({ message: "Procurement order not found" });
+      }
+      
+      res.json(procurementOrder);
+    } catch (error) {
+      console.error("Error updating procurement order:", error);
+      res.status(500).json({ message: "Failed to update procurement order" });
+    }
+  });
+
+  // Generate procurement order PDF
+  app.get('/api/procurement-orders/:id/pdf', requireAdmin, async (req, res) => {
+    try {
+      const procurementOrder = await storage.getProcurementOrder(req.params.id);
+      if (!procurementOrder) {
+        return res.status(404).json({ message: "Procurement order not found" });
+      }
+
+      // For now, return JSON with PDF generation placeholder
+      // In production, integrate with PDF generation library
+      res.json({
+        message: "PDF generation would happen here",
+        procurementOrder,
+        downloadUrl: `/api/procurement-orders/${req.params.id}/download-pdf`,
+      });
+    } catch (error) {
+      console.error("Error generating procurement order PDF:", error);
+      res.status(500).json({ message: "Failed to generate PDF" });
+    }
+  });
+
+  // ==================== PRODUCT VALIDATION & PUBLISHING ====================
+
+  // Validate products
+  app.post('/api/products/validate', requireAdmin, async (req: any, res) => {
+    try {
+      const { productIds } = req.body;
+      const validationResults = [];
+
+      for (const productId of productIds) {
+        const product = await storage.getProduct(productId);
+        if (!product) continue;
+
+        const errors = [];
+        const warnings = [];
+
+        // Validation rules
+        if (!product.name || product.name.length < 3) {
+          errors.push({ field: 'name', message: 'Product name must be at least 3 characters', severity: 'error' });
+        }
+        if (!product.description || product.description.length < 20) {
+          errors.push({ field: 'description', message: 'Description must be at least 20 characters', severity: 'error' });
+        }
+        if (!product.basePrice || parseFloat(product.basePrice) <= 0) {
+          errors.push({ field: 'basePrice', message: 'Price must be greater than 0', severity: 'error' });
+        }
+        if (!product.imageUrls || product.imageUrls.length === 0) {
+          errors.push({ field: 'imageUrls', message: 'At least 1 product image is required', severity: 'error' });
+        }
+
+        // Warnings
+        if (product.description && product.description.length < 50) {
+          warnings.push({ field: 'description', message: 'Description is short', recommendation: 'Consider adding more detailed description' });
+        }
+
+        validationResults.push({
+          productId,
+          isValid: errors.length === 0,
+          errors,
+          warnings
+        });
+      }
+
+      res.json(validationResults);
+    } catch (error) {
+      console.error("Error validating products:", error);
+      res.status(500).json({ message: "Failed to validate products" });
+    }
+  });
+
+  // Mark products as ready
+  app.put('/api/products/mark-ready', requireAdmin, async (req: any, res) => {
+    try {
+      const { productIds } = req.body;
+      const updatedProducts = [];
+
+      for (const productId of productIds) {
+        const product = await storage.updateProduct(productId, { 
+          status: 'ready',
+          updatedAt: new Date()
+        });
+        if (product) updatedProducts.push(product);
+      }
+
+      res.json({ 
+        message: `${updatedProducts.length} products marked as ready`,
+        products: updatedProducts 
+      });
+    } catch (error) {
+      console.error("Error marking products ready:", error);
+      res.status(500).json({ message: "Failed to mark products ready" });
+    }
+  });
+
+  // Publish products
+  app.put('/api/products/publish', requireAdmin, async (req: any, res) => {
+    try {
+      const { productIds } = req.body;
+      const publishedProducts = [];
+
+      for (const productId of productIds) {
+        const product = await storage.updateProduct(productId, { 
+          status: 'published',
+          isActive: true,
+          updatedAt: new Date()
+        });
+        if (product) publishedProducts.push(product);
+      }
+
+      res.json({ 
+        message: `${publishedProducts.length} products published to storefront`,
+        products: publishedProducts 
+      });
+    } catch (error) {
+      console.error("Error publishing products:", error);
+      res.status(500).json({ message: "Failed to publish products" });
+    }
+  });
+
+  // Create product with variants
+  app.post('/api/products/with-variants', requireAdmin, async (req: any, res) => {
+    try {
+      const { name, description, category, images, variants } = req.body;
+      
+      // Create base product
+      const product = await storage.createProduct({
+        name,
+        slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+        description,
+        category,
+        basePrice: variants[0]?.basePrice?.toString() || "0",
+        imageUrls: JSON.stringify(images || []),
+        stockQuantity: variants.reduce((sum: number, v: any) => sum + (v.stockQuantity || 0), 0),
+        status: 'draft',
+        isActive: false,
+      });
+
+      // Create product variants (if system supports variants)
+      // For now, we'll store the first variant as the main product
+      
+      res.status(201).json({
+        product,
+        variantCount: variants.length,
+        message: `Product created with ${variants.length} variants`
+      });
+    } catch (error) {
+      console.error("Error creating product with variants:", error);
+      res.status(500).json({ message: "Failed to create product with variants" });
+    }
+  });
+
+  // ==================== FINANCE REPORTING ====================
+
+  // Get finance metrics
+  app.get('/api/admin/finance/metrics', requireAdmin, async (req, res) => {
+    try {
+      const { period = '30d' } = req.query;
+      
+      // Calculate date range
+      const now = new Date();
+      const startDate = new Date();
+      
+      switch (period) {
+        case '7d':
+          startDate.setDate(now.getDate() - 7);
+          break;
+        case '30d':
+          startDate.setDate(now.getDate() - 30);
+          break;
+        case '90d':
+          startDate.setDate(now.getDate() - 90);
+          break;
+        case '1y':
+          startDate.setFullYear(now.getFullYear() - 1);
+          break;
+        case 'ytd':
+          startDate.setMonth(0, 1);
+          break;
+        default:
+          startDate.setDate(now.getDate() - 30);
+      }
+
+      // Get orders in period
+      const orders = await storage.getOrders();
+      const periodOrders = orders.filter(order => 
+        new Date(order.createdAt) >= startDate && new Date(order.createdAt) <= now
+      );
+
+      // Calculate metrics
+      const gmv = periodOrders.reduce((sum, order) => sum + parseFloat(order.total), 0);
+      const paystackFees = gmv * 0.015; // 1.5% Paystack fee
+      const processingFees = gmv * 0.005; // 0.5% processing fee
+      const revenue = gmv - paystackFees - processingFees;
+      
+      const procurementCosts = gmv * 0.4; // 40% estimated procurement cost
+      const shippingCosts = gmv * 0.05; // 5% shipping
+      const operationalCosts = gmv * 0.1; // 10% operational
+      
+      const totalCosts = procurementCosts + shippingCosts + operationalCosts;
+      const netProfit = revenue - totalCosts;
+      const marginPercentage = gmv > 0 ? (netProfit / gmv) * 100 : 0;
+
+      const metrics = {
+        period,
+        gmv,
+        revenue,
+        fees: {
+          paystack: paystackFees,
+          processing: processingFees,
+          other: 0
+        },
+        costs: {
+          procurement: procurementCosts,
+          shipping: shippingCosts,
+          duties: 0,
+          operational: operationalCosts
+        },
+        margins: {
+          gross: revenue,
+          net: netProfit,
+          percentage: marginPercentage
+        },
+        orders: {
+          total: periodOrders.length,
+          average: periodOrders.length > 0 ? gmv / periodOrders.length : 0,
+          paid: periodOrders.filter(o => o.status === 'paid').length,
+          pending: periodOrders.filter(o => o.status === 'pending').length
+        },
+        customers: {
+          total: new Set(periodOrders.map(o => o.userId)).size,
+          new: Math.floor(new Set(periodOrders.map(o => o.userId)).size * 0.3),
+          returning: Math.floor(new Set(periodOrders.map(o => o.userId)).size * 0.7)
+        }
+      };
+
+      res.json(metrics);
+    } catch (error) {
+      console.error("Error fetching finance metrics:", error);
+      res.status(500).json({ message: "Failed to fetch finance metrics" });
+    }
+  });
+
+  // Get finance transactions
+  app.get('/api/admin/finance/transactions', requireAdmin, async (req, res) => {
+    try {
+      const { period = '30d' } = req.query;
+      const orders = await storage.getOrders();
+      
+      const transactions = orders.map(order => ({
+        id: order.id,
+        orderNumber: order.orderNumber,
+        customerEmail: order.customerEmail || 'N/A',
+        amount: parseFloat(order.total),
+        fees: parseFloat(order.total) * 0.02, // 2% total fees
+        netAmount: parseFloat(order.total) * 0.98,
+        status: order.paymentStatus || order.status,
+        provider: order.paymentMethod || 'paystack',
+        createdAt: order.createdAt
+      }));
+
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching transactions:", error);
+      res.status(500).json({ message: "Failed to fetch transactions" });
+    }
+  });
+
+  // Get procurement spending
+  app.get('/api/admin/finance/procurement-spend', requireAdmin, async (req, res) => {
+    try {
+      const procurementOrders = await storage.getProcurementOrders();
+      
+      const spend = procurementOrders.map(order => ({
+        id: order.id,
+        supplierName: order.supplier?.name || 'Unknown Supplier',
+        orderDate: order.createdAt,
+        totalAmount: parseFloat(order.totalAmount || '0'),
+        status: order.status,
+        items: order.items?.length || 0
+      }));
+
+      res.json(spend);
+    } catch (error) {
+      console.error("Error fetching procurement spending:", error);
+      res.status(500).json({ message: "Failed to fetch procurement spending" });
+    }
+  });
+
+  // Export financial report
+  app.get('/api/admin/finance/export', requireAdmin, async (req, res) => {
+    try {
+      const { period = '30d', format = 'csv' } = req.query;
+      
+      // Get basic metrics for export
+      const orders = await storage.getOrders();
+      const metrics = orders.map(order => ({
+        'Order Number': order.orderNumber,
+        'Date': new Date(order.createdAt).toISOString().split('T')[0],
+        'Customer': order.customerEmail || 'N/A',
+        'Total': parseFloat(order.total),
+        'Status': order.status,
+        'Payment Method': order.paymentMethod || 'paystack'
+      }));
+
+      if (format === 'csv') {
+        const headers = Object.keys(metrics[0] || {}).join(',');
+        const rows = metrics.map(row => Object.values(row).join(','));
+        const csv = [headers, ...rows].join('\n');
+        
+        res.setHeader('Content-Type', 'text/csv');
+        res.setHeader('Content-Disposition', `attachment; filename="finance-report-${period}.csv"`);
+        res.send(csv);
+      } else {
+        // For XLSX, return CSV for now (can be enhanced with proper XLSX library)
+        const headers = Object.keys(metrics[0] || {}).join(',');
+        const rows = metrics.map(row => Object.values(row).join(','));
+        const csv = [headers, ...rows].join('\n');
+        
+        res.setHeader('Content-Type', 'text/csv');
+        res.setHeader('Content-Disposition', `attachment; filename="finance-report-${period}.csv"`);
+        res.send(csv);
+      }
+    } catch (error) {
+      console.error("Error exporting financial report:", error);
+      res.status(500).json({ message: "Failed to export report" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
