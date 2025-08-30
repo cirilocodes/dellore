@@ -23,7 +23,7 @@ export function HeroBrand() {
       <div className="relative z-10 text-center max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Brand Logo */}
         <div className="animate-fade-in">
-          <h1 className="text-8xl md:text-9xl lg:text-[12rem] font-display font-light tracking-wider text-shadow diamond-accent" data-testid="text-brand-logo">
+          <h1 className="text-8xl md:text-9xl lg:text-[12rem] font-display font-light tracking-wider text-shadow" data-testid="text-brand-logo">
             Dellore
           </h1>
         </div>
@@ -31,7 +31,7 @@ export function HeroBrand() {
         {/* Brand Vision Statement */}
         <div className="mt-12 animate-slide-up space-y-6" style={{animationDelay: '200ms'}}>
           <p className="text-xl md:text-2xl font-display font-light text-muted-foreground max-w-2xl mx-auto leading-relaxed" data-testid="text-brand-vision">
-            Where elegance meets innovation, crafting timeless pieces for the discerning modern woman
+            Where elegance meets innovation, crafting timeless pieces for the discerning modern individual
           </p>
           
           <div className="brand-gradient bg-clip-text text-transparent">

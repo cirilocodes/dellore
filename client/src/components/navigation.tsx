@@ -12,6 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { 
   Search, 
   Heart, 
@@ -23,10 +25,21 @@ import {
   Settings,
   LogOut
 } from "lucide-react";
+import { useState } from "react";
+
+interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  basePrice: string;
+  imageUrls: string[] | null;
+}
 
 export function Navigation() {
   const { theme, toggleTheme } = useTheme();
   const { user, isAuthenticated } = useAuth();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   
   // Fetch real cart and wishlist counts
   const { data: cart } = useQuery({
@@ -38,9 +51,19 @@ export function Navigation() {
     queryKey: ["/api/wishlist"],
     enabled: !!user,
   });
+
+  // Get all products for search
+  const { data: allProducts } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+    enabled: searchOpen,
+  });
   
   const cartCount = (cart as any)?.items?.length || 0;
   const wishlistCount = (wishlist as any)?.length || 0;
+
+  const filteredProducts = allProducts?.filter(product => 
+    product.name.toLowerCase().includes(searchQuery.toLowerCase())
+  ) || [];
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
@@ -48,7 +71,7 @@ export function Navigation() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex-shrink-0">
-            <Link href="/" className="text-2xl font-display font-semibold tracking-wide diamond-accent" data-testid="logo-home">
+            <Link href="/" className="text-2xl font-display font-semibold tracking-wide" data-testid="logo-home">
               Dellore
             </Link>
           </div>
@@ -56,8 +79,11 @@ export function Navigation() {
           {/* Desktop Navigation */}
           <div className="hidden md:block">
             <div className="ml-10 flex items-baseline space-x-8">
-              <Link href="/collections" className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-collections">
-                Collections
+              <Link href="/collections/men" className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-men">
+                Men Collection
+              </Link>
+              <Link href="/collections/women" className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-women">
+                Women Collections
               </Link>
               <Link href="/collections/new-in" className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-new-in">
                 New In
@@ -74,14 +100,54 @@ export function Navigation() {
           {/* Right side actions */}
           <div className="flex items-center space-x-4">
             {/* Search */}
-            <Button 
-              variant="ghost" 
-              size="icon"
-              data-testid="button-search"
-              className="text-muted-foreground hover:text-accent"
-            >
-              <Search className="w-5 h-5" />
-            </Button>
+            <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+              <DialogTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  data-testid="button-search"
+                  className="text-muted-foreground hover:text-accent"
+                >
+                  <Search className="w-5 h-5" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[600px] p-0">
+                <Command className="rounded-lg border shadow-md">
+                  <CommandInput 
+                    placeholder="Search products..." 
+                    value={searchQuery}
+                    onValueChange={setSearchQuery}
+                  />
+                  <CommandList>
+                    <CommandEmpty>No products found.</CommandEmpty>
+                    <CommandGroup heading="Products">
+                      {filteredProducts.slice(0, 8).map((product) => (
+                        <CommandItem
+                          key={product.id}
+                          onSelect={() => {
+                            setSearchOpen(false);
+                            window.location.href = `/collections/${product.slug}`;
+                          }}
+                          className="flex items-center gap-3 p-3"
+                        >
+                          <img 
+                            src={product.imageUrls?.[0] || "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&h=100"}
+                            alt={product.name}
+                            className="w-12 h-12 object-cover rounded"
+                          />
+                          <div className="flex-1">
+                            <div className="font-medium">{product.name}</div>
+                            <div className="text-sm text-muted-foreground">
+                              GHS {parseFloat(product.basePrice).toLocaleString()}
+                            </div>
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </DialogContent>
+            </Dialog>
 
             {/* Theme Toggle */}
             <Button
@@ -209,8 +275,11 @@ export function Navigation() {
               </SheetTrigger>
               <SheetContent side="right" className="w-[300px] sm:w-[400px]">
                 <nav className="flex flex-col space-y-4 mt-8">
-                  <Link href="/collections" className="text-lg font-medium" data-testid="mobile-nav-collections">
-                    Collections
+                  <Link href="/collections/men" className="text-lg font-medium" data-testid="mobile-nav-men">
+                    Men Collection
+                  </Link>
+                  <Link href="/collections/women" className="text-lg font-medium" data-testid="mobile-nav-women">
+                    Women Collections
                   </Link>
                   <Link href="/collections/new-in" className="text-lg font-medium" data-testid="mobile-nav-new-in">
                     New In

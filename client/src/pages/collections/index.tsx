@@ -36,7 +36,7 @@ export default function Collections() {
     if (imageUrls && imageUrls.length > 0) {
       return imageUrls[0];
     }
-    return "https://images.unsplash.com/photo-1595777457583-95e059d581b8?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=800";
+    return "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=800"; // Elegant luxury fashion
   };
 
   const formatPrice = (price: string) => {

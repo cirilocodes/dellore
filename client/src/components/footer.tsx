@@ -8,12 +8,12 @@ export function Footer() {
           {/* Brand Column */}
           <div className="lg:col-span-2">
             <Link href="/">
-              <a className="text-3xl font-display font-semibold tracking-wide mb-4 block diamond-accent" data-testid="logo-footer">
+              <a className="text-3xl font-display font-semibold tracking-wide mb-4 block" data-testid="logo-footer">
                 Dellore
               </a>
             </Link>
             <p className="text-muted-foreground mb-6 max-w-md" data-testid="text-brand-footer">
-              Crafting timeless pieces for the discerning modern woman. 
+              Crafting timeless pieces for the discerning modern individual. 
               Where elegance meets innovation in luxury fashion.
             </p>
             <div className="flex space-x-4">
