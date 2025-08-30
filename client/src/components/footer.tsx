@@ -4,7 +4,7 @@ export function Footer() {
   return (
     <footer className="bg-card border-t border-border pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-12">
           {/* Brand Column */}
           <div className="lg:col-span-2">
             <Link href="/">
@@ -13,8 +13,8 @@ export function Footer() {
               </a>
             </Link>
             <p className="text-muted-foreground mb-6 max-w-md" data-testid="text-brand-footer">
-              Crafting timeless pieces for the discerning modern individual. 
-              Where elegance meets innovation in luxury fashion.
+              Fashion reimagined for the extraordinary. Where innovative design meets 
+              timeless elegance in contemporary luxury fashion.
             </p>
             <div className="flex space-x-4">
               <a href="#" className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-twitter">
@@ -39,10 +39,20 @@ export function Footer() {
           <div>
             <h4 className="font-semibold text-foreground mb-4" data-testid="text-collections-footer">Collections</h4>
             <ul className="space-y-2">
-              <li><Link href="/collections?collection=new-in"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-new-in">New In</a></Link></li>
-              <li><Link href="/collections?collection=essentials"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-essentials">Essentials</a></Link></li>
-              <li><Link href="/collections?collection=signature"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-signature">Signature</a></Link></li>
-              <li><Link href="/collections?sale=true"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-sale">Sale</a></Link></li>
+              <li><Link href="/collections/for-him"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-for-him">FOR HIM</a></Link></li>
+              <li><Link href="/collections/for-her"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-for-her">FOR HER</a></Link></li>
+              <li><Link href="/collections/for-all"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-for-all">FOR ALL</a></Link></li>
+              <li><Link href="/collections/signature"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-signature">SIGNATURE</a></Link></li>
+            </ul>
+          </div>
+
+          {/* Signature */}
+          <div>
+            <h4 className="font-semibold text-foreground mb-4" data-testid="text-signature-footer">Signature</h4>
+            <ul className="space-y-2">
+              <li><Link href="/collections/signature/capsule-collections"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-capsule">Capsule Collections</a></Link></li>
+              <li><Link href="/collections/signature/designer-picks"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-designer-picks">Designer Picks</a></Link></li>
+              <li><Link href="/collections/signature/seasonal-highlights"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-seasonal">Seasonal Highlights</a></Link></li>
             </ul>
           </div>
 
