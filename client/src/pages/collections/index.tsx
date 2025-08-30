@@ -10,6 +10,8 @@ import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/co
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 interface Product {
   id: string;
@@ -36,6 +38,7 @@ export default function Collections() {
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [desktopFiltersOpen, setDesktopFiltersOpen] = useState(true);
 
   const { data: products, isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
@@ -221,23 +224,35 @@ export default function Collections() {
             {/* Desktop Sidebar Filters */}
             <div className="hidden md:block w-64 flex-shrink-0">
               <div className="sticky top-24">
-                <FilterContent 
-                  collections={collections}
-                  selectedCollection={selectedCollection}
-                  setSelectedCollection={setSelectedCollection}
-                  priceRange={priceRange}
-                  setPriceRange={setPriceRange}
-                  selectedColors={selectedColors}
-                  selectedSizes={selectedSizes}
-                  selectedMaterials={selectedMaterials}
-                  availableColors={availableColors}
-                  availableSizes={availableSizes}
-                  availableMaterials={availableMaterials}
-                  toggleFilter={toggleFilter}
-                  setSelectedColors={setSelectedColors}
-                  setSelectedSizes={setSelectedSizes}
-                  setSelectedMaterials={setSelectedMaterials}
-                />
+                <Collapsible open={desktopFiltersOpen} onOpenChange={setDesktopFiltersOpen}>
+                  <CollapsibleTrigger className="flex items-center justify-between w-full p-3 text-left bg-muted rounded-lg hover:bg-muted/80 transition-colors mb-4" data-testid="button-toggle-filters">
+                    <h2 className="text-lg font-medium">Filters</h2>
+                    {desktopFiltersOpen ? (
+                      <ChevronUp className="w-4 h-4" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" />
+                    )}
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-up-1 data-[state=open]:slide-down-1">
+                    <FilterContent 
+                      collections={collections}
+                      selectedCollection={selectedCollection}
+                      setSelectedCollection={setSelectedCollection}
+                      priceRange={priceRange}
+                      setPriceRange={setPriceRange}
+                      selectedColors={selectedColors}
+                      selectedSizes={selectedSizes}
+                      selectedMaterials={selectedMaterials}
+                      availableColors={availableColors}
+                      availableSizes={availableSizes}
+                      availableMaterials={availableMaterials}
+                      toggleFilter={toggleFilter}
+                      setSelectedColors={setSelectedColors}
+                      setSelectedSizes={setSelectedSizes}
+                      setSelectedMaterials={setSelectedMaterials}
+                    />
+                  </CollapsibleContent>
+                </Collapsible>
               </div>
             </div>
             
