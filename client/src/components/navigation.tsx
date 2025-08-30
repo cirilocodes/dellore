@@ -83,7 +83,7 @@ export function Navigation() {
               {/* For Her Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium flex items-center" data-testid="nav-for-her">
-                  For Her
+                  FOR HER
                   <ChevronDown className="w-3 h-3 ml-1" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-48">
@@ -152,7 +152,7 @@ export function Navigation() {
               {/* For Him Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium flex items-center" data-testid="nav-for-him">
-                  For Him
+                  FOR HIM
                   <ChevronDown className="w-3 h-3 ml-1" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-48">
@@ -206,7 +206,7 @@ export function Navigation() {
               {/* For All Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium flex items-center" data-testid="nav-for-all">
-                  For All
+                  FOR ALL
                   <ChevronDown className="w-3 h-3 ml-1" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-48">
@@ -432,7 +432,7 @@ export function Navigation() {
                 <nav className="flex flex-col space-y-4 mt-8">
                   {/* For Her Mobile */}
                   <div className="space-y-2">
-                    <div className="text-lg font-semibold" data-testid="mobile-nav-for-her">For Her</div>
+                    <div className="text-lg font-semibold" data-testid="mobile-nav-for-her">FOR HER</div>
                     <div className="pl-4 space-y-2">
                       <Link href="/collections/for-her/new-arrivals" className="block text-sm">New Arrivals</Link>
                       <Link href="/collections/for-her/most-loved" className="block text-sm">Most Loved</Link>
@@ -462,7 +462,7 @@ export function Navigation() {
 
                   {/* For Him Mobile */}
                   <div className="space-y-2">
-                    <div className="text-lg font-semibold" data-testid="mobile-nav-for-him">For Him</div>
+                    <div className="text-lg font-semibold" data-testid="mobile-nav-for-him">FOR HIM</div>
                     <div className="pl-4 space-y-2">
                       <Link href="/collections/for-him/new-arrivals" className="block text-sm">New Arrivals</Link>
                       <Link href="/collections/for-him/most-loved" className="block text-sm">Most Loved</Link>
@@ -487,7 +487,7 @@ export function Navigation() {
 
                   {/* For All Mobile */}
                   <div className="space-y-2">
-                    <div className="text-lg font-semibold" data-testid="mobile-nav-for-all">For All</div>
+                    <div className="text-lg font-semibold" data-testid="mobile-nav-for-all">FOR ALL</div>
                     <div className="pl-4 space-y-2">
                       <Link href="/collections/for-all/new-arrivals" className="block text-sm">New Arrivals</Link>
                       <Link href="/collections/for-all/most-loved" className="block text-sm">Most Loved</Link>
