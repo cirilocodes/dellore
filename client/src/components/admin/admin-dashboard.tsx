@@ -66,6 +66,12 @@ export function AdminDashboard() {
     queryKey: ["/api/orders"],
   });
 
+  // Fetch all products for status counts
+  const { data: allProducts = [], isLoading: productsLoading } = useQuery({
+    queryKey: ["/api/products"],
+    enabled: activeTab === "products",
+  });
+
   // Fetch payment transactions
   const { data: transactionsResponse, isLoading: transactionsLoading } = useQuery({
     queryKey: ["/api/payments/transactions"],
@@ -370,15 +376,21 @@ export function AdminDashboard() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span>Draft Products</span>
-                    <Badge variant="secondary">12</Badge>
+                    <Badge variant="secondary">
+                      {productsLoading ? "..." : allProducts.filter((p: any) => p.status === "draft").length}
+                    </Badge>
                   </div>
                   <div className="flex items-center justify-between">
                     <span>Ready for Publishing</span>
-                    <Badge className="bg-blue-100 text-blue-800">5</Badge>
+                    <Badge className="bg-blue-100 text-blue-800">
+                      {productsLoading ? "..." : allProducts.filter((p: any) => p.status === "ready").length}
+                    </Badge>
                   </div>
                   <div className="flex items-center justify-between">
                     <span>Published Products</span>
-                    <Badge className="bg-green-100 text-green-800">38</Badge>
+                    <Badge className="bg-green-100 text-green-800">
+                      {productsLoading ? "..." : allProducts.filter((p: any) => p.status === "published").length}
+                    </Badge>
                   </div>
                   <Button className="w-full" asChild>
                     <a href="/admin/products/validation">Manage Products</a>
