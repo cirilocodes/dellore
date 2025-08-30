@@ -436,9 +436,17 @@ export function InventoryGrid() {
   );
 }
 
+interface ColumnType {
+  key: string;
+  label: string;
+  editable: boolean;
+  width: number;
+  type?: "number" | "select" | "text";
+}
+
 interface GridCellProps {
   item: InventoryItem;
-  column: typeof COLUMNS[ViewMode][0];
+  column: ColumnType;
   isEditing: boolean;
   onEdit: (value: any) => void;
   onStartEdit: () => void;

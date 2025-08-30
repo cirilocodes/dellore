@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { formatPrice, formatPercentage } from "@shared/pricing";
 import { OrderManagement } from "./order-management";
+import { ProcurementManagement } from "./procurement-management";
 
 interface AdminStats {
   revenue: string;
@@ -71,7 +72,7 @@ export function AdminDashboard() {
     enabled: activeTab === "payments",
   });
   
-  const transactions = transactionsResponse?.data || [];
+  const transactions = Array.isArray(transactionsResponse) ? transactionsResponse : [];
 
   const getOrderStatusColor = (status: string) => {
     switch (status) {
@@ -432,31 +433,7 @@ export function AdminDashboard() {
         </TabsContent>
         
         <TabsContent value="procurement" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Procurement Orders</CardTitle>
-              <CardDescription>Manage supplier orders, purchase orders, and inventory procurement</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-600">8</div>
-                  <div className="text-sm text-muted-foreground">Pending Orders</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">12</div>
-                  <div className="text-sm text-muted-foreground">Confirmed Orders</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-orange-600">4</div>
-                  <div className="text-sm text-muted-foreground">In Transit</div>
-                </div>
-              </div>
-              <Button className="w-full mt-4" asChild>
-                <a href="/admin/procurement">Manage Procurement</a>
-              </Button>
-            </CardContent>
-          </Card>
+          <ProcurementManagement />
         </TabsContent>
       </Tabs>
     </div>
