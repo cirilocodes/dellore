@@ -24,14 +24,9 @@ export function CollectionsPreview() {
               Our Collections
             </h2>
           </div>
-          <div className="grid lg:grid-cols-3 gap-8">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="animate-pulse">
-                <div className="bg-muted rounded-lg h-96 mb-4"></div>
-                <div className="h-6 bg-muted rounded mb-2"></div>
-                <div className="h-4 bg-muted rounded w-2/3"></div>
-              </div>
-            ))}
+          <div className="flex items-center justify-center py-16">
+            <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
+            <span className="ml-3 text-muted-foreground">Loading collections...</span>
           </div>
         </div>
       </section>

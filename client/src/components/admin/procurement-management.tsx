@@ -394,6 +394,15 @@ function CreateProcurementDialog({ open, onOpenChange, suppliers, onSubmit, isLo
     notes: "",
     items: [{ productName: "", sku: "", quantity: 1, unitCost: "0" }]
   });
+  const [showAddSupplier, setShowAddSupplier] = useState(false);
+  const [supplierForm, setSupplierForm] = useState({
+    name: "",
+    email: "",
+    contact: "",
+    address: "",
+    country: "Ghana",
+    currency: "GHS"
+  });
 
   const addItem = () => {
     setFormData(prev => ({
@@ -443,17 +452,33 @@ function CreateProcurementDialog({ open, onOpenChange, suppliers, onSubmit, isLo
           {/* Basic Information */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="supplier">Supplier</Label>
+              <div className="flex items-center justify-between mb-2">
+                <Label htmlFor="supplier">Supplier</Label>
+                <Button 
+                  type="button" 
+                  size="sm" 
+                  variant="outline"
+                  onClick={() => setShowAddSupplier(true)}
+                  data-testid="button-add-supplier"
+                >
+                  <Plus className="w-3 h-3 mr-1" />
+                  Add New
+                </Button>
+              </div>
               <Select value={formData.supplierId} onValueChange={(value) => setFormData(prev => ({ ...prev, supplierId: value }))}>
                 <SelectTrigger data-testid="select-supplier">
-                  <SelectValue placeholder="Select supplier" />
+                  <SelectValue placeholder={suppliers.length > 0 ? "Select supplier" : "No suppliers available"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {suppliers.map((supplier) => (
+                  {suppliers.length > 0 ? suppliers.map((supplier) => (
                     <SelectItem key={supplier.id} value={supplier.id}>
-                      {supplier.name}
+                      {supplier.name} - {supplier.email}
                     </SelectItem>
-                  ))}
+                  )) : (
+                    <SelectItem value="none" disabled>
+                      No suppliers available
+                    </SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -559,6 +584,106 @@ function CreateProcurementDialog({ open, onOpenChange, suppliers, onSubmit, isLo
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      {/* Add Supplier Dialog */}
+      <Dialog open={showAddSupplier} onOpenChange={setShowAddSupplier}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Supplier</DialogTitle>
+            <DialogDescription>
+              Add a new supplier to the system
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="supplier-name">Supplier Name</Label>
+                <Input
+                  id="supplier-name"
+                  value={supplierForm.name}
+                  onChange={(e) => setSupplierForm(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder="Enter supplier name"
+                  data-testid="input-supplier-name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="supplier-email">Email</Label>
+                <Input
+                  id="supplier-email"
+                  type="email"
+                  value={supplierForm.email}
+                  onChange={(e) => setSupplierForm(prev => ({ ...prev, email: e.target.value }))}
+                  placeholder="supplier@example.com"
+                  data-testid="input-supplier-email"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="supplier-contact">Contact Number</Label>
+                <Input
+                  id="supplier-contact"
+                  value={supplierForm.contact}
+                  onChange={(e) => setSupplierForm(prev => ({ ...prev, contact: e.target.value }))}
+                  placeholder="Phone number"
+                  data-testid="input-supplier-contact"
+                />
+              </div>
+              <div>
+                <Label htmlFor="supplier-currency">Currency</Label>
+                <Select value={supplierForm.currency} onValueChange={(value) => setSupplierForm(prev => ({ ...prev, currency: value }))}>
+                  <SelectTrigger data-testid="select-supplier-currency">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="GHS">GHS - Ghana Cedi</SelectItem>
+                    <SelectItem value="USD">USD - US Dollar</SelectItem>
+                    <SelectItem value="EUR">EUR - Euro</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="supplier-address">Address</Label>
+              <Textarea
+                id="supplier-address"
+                value={supplierForm.address}
+                onChange={(e) => setSupplierForm(prev => ({ ...prev, address: e.target.value }))}
+                placeholder="Supplier address"
+                data-testid="textarea-supplier-address"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddSupplier(false)}>Cancel</Button>
+            <Button 
+              onClick={async () => {
+                try {
+                  const response = await fetch('/api/suppliers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(supplierForm)
+                  });
+                  if (response.ok) {
+                    const newSupplier = await response.json();
+                    setFormData(prev => ({ ...prev, supplierId: newSupplier.id }));
+                    setShowAddSupplier(false);
+                    setSupplierForm({ name: "", email: "", contact: "", address: "", country: "Ghana", currency: "GHS" });
+                    // Refresh suppliers list
+                    window.location.reload();
+                  }
+                } catch (error) {
+                  console.error('Error adding supplier:', error);
+                }
+              }}
+              disabled={!supplierForm.name || !supplierForm.email}
+              data-testid="button-save-supplier"
+            >
+              Add Supplier
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }
