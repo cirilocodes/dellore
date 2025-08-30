@@ -58,6 +58,7 @@ export interface IStorage {
   // User operations
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUsers(): Promise<User[]>;
   createUser(user: Omit<UpsertUser, 'id'>): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
 
@@ -180,6 +181,10 @@ export class DatabaseStorage implements IStorage {
   async createUser(userData: Omit<UpsertUser, 'id'>): Promise<User> {
     const [user] = await db.insert(users).values(userData).returning();
     return user;
+  }
+
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(users.createdAt);
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
@@ -414,13 +419,13 @@ export class DatabaseStorage implements IStorage {
             .where(eq(orderItems.orderId, order.id));
 
           // Get customer info
-          const customer = await db.select({
+          const customer = order.userId ? await db.select({
             firstName: users.firstName,
             lastName: users.lastName,
             email: users.email,
           }).from(users)
             .where(eq(users.id, order.userId))
-            .limit(1);
+            .limit(1) : [];
 
           return {
             ...order,
@@ -482,10 +487,10 @@ export class DatabaseStorage implements IStorage {
       // Add status history record if notes provided
       if (updates.notes) {
         await db.insert(orderStatusHistory).values({
-          orderId,
+          orderId: orderId,
           status: updates.status,
           notes: updates.notes,
-          changedAt: now,
+          createdAt: now,
         });
       }
 
@@ -600,14 +605,14 @@ export class DatabaseStorage implements IStorage {
 
   // Supplier Product operations
   async getSupplierProducts(supplierId?: string): Promise<(SupplierProduct & { supplier: Supplier })[]> {
-    const query = db
+    let query = db
       .select()
       .from(supplierProducts)
       .innerJoin(suppliers, eq(supplierProducts.supplierId, suppliers.id))
       .where(eq(supplierProducts.isActive, true));
 
     if (supplierId) {
-      query.where(eq(supplierProducts.supplierId, supplierId));
+      query = query.where(eq(supplierProducts.supplierId, supplierId));
     }
 
     const results = await query.orderBy(supplierProducts.name);

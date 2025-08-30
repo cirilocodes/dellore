@@ -253,7 +253,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { orderId } = req.params;
       const { status, notes, trackingNumber, kartghTrackingNumber } = req.body;
 
-      if (!ORDER_STATUSES.includes(status)) {
+      if (!Object.values(ORDER_STATUSES).includes(status)) {
         return res.status(400).json({ message: "Invalid order status" });
       }
 
@@ -537,7 +537,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: user.id,
         items: JSON.stringify(orderItems),
         paymentStatus: 'pending' as const,
-        orderStatus: 'pending' as const,
+        status: 'pending' as const,
         paymentReference,
         shippingAddress: JSON.stringify(shippingAddress),
         billingAddress: JSON.stringify(billingAddress),
@@ -600,7 +600,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (paymentData.status === 'success') {
         const updatedOrder = await storage.updateOrder(order.id, {
           paymentStatus: 'paid',
-          orderStatus: 'processing',
+          status: 'processing',
           paidAt: new Date(paymentData.paid_at),
           paymentData: JSON.stringify(paymentData),
         });
@@ -639,7 +639,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         await storage.updateOrder(order.id, {
           paymentStatus: 'failed',
-          orderStatus: 'cancelled',
+          status: 'cancelled',
           paymentData: JSON.stringify(paymentData),
         });
         
