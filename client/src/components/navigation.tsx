@@ -23,7 +23,8 @@ import {
   Sun, 
   Moon,
   Settings,
-  LogOut
+  LogOut,
+  ChevronDown
 } from "lucide-react";
 import { useState } from "react";
 
@@ -79,21 +80,175 @@ export function Navigation() {
           {/* Desktop Navigation */}
           <div className="hidden md:block">
             <div className="ml-10 flex items-baseline space-x-8">
-              <Link href="/collections/men" className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-men">
-                Men Collection
-              </Link>
-              <Link href="/collections/women" className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-women">
-                Women Collections
-              </Link>
-              <Link href="/collections/new-in" className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-new-in">
-                New In
-              </Link>
-              <Link href="/collections/essentials" className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-essentials">
-                Essentials
-              </Link>
-              <Link href="/collections/signature" className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium" data-testid="nav-signature">
-                Signature
-              </Link>
+              {/* For Her Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium flex items-center" data-testid="nav-for-her">
+                  For Her
+                  <ChevronDown className="w-3 h-3 ml-1" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-48">
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/new-arrivals" className="w-full">New Arrivals</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/most-loved" className="w-full">Most Loved</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Clothing</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/clothing/casual" className="w-full pl-4">Casual</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/clothing/evening" className="w-full pl-4">Evening</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/clothing/formal" className="w-full pl-4">Formal</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Bags</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/bags/casual" className="w-full pl-4">Casual</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/bags/formal" className="w-full pl-4">Formal</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Shoes</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/shoes/heels" className="w-full pl-4">Heels</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/shoes/flats" className="w-full pl-4">Flats</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/shoes/slippers" className="w-full pl-4">Slippers</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/shoes/sneakers" className="w-full pl-4">Sneakers</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Jewelry</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/jewelry/set" className="w-full pl-4">Set</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/jewelry/earring" className="w-full pl-4">Earring</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/jewelry/necklace" className="w-full pl-4">Necklace</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/jewelry/bracelet" className="w-full pl-4">Bracelet</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/jewelry/ring" className="w-full pl-4">Ring</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-her/jewelry/anklet" className="w-full pl-4">Anklet</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* For Him Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium flex items-center" data-testid="nav-for-him">
+                  For Him
+                  <ChevronDown className="w-3 h-3 ml-1" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-48">
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/new-arrivals" className="w-full">New Arrivals</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/most-loved" className="w-full">Most Loved</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Clothing</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/clothing/casual" className="w-full pl-4">Casual</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/clothing/formal" className="w-full pl-4">Formal</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Bags</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/bags/casual" className="w-full pl-4">Casual</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/bags/formal" className="w-full pl-4">Formal</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Shoes</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/shoes/sneakers" className="w-full pl-4">Sneakers</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/shoes/slippers" className="w-full pl-4">Slippers</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/shoes/formal" className="w-full pl-4">Formal</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Jewelry</DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/jewelry/necklaces" className="w-full pl-4">Necklaces</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/jewelry/bracelets" className="w-full pl-4">Bracelets</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-him/jewelry/rings" className="w-full pl-4">Rings</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* For All Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger className="text-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium flex items-center" data-testid="nav-for-all">
+                  For All
+                  <ChevronDown className="w-3 h-3 ml-1" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-48">
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-all/new-arrivals" className="w-full">New Arrivals</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-all/most-loved" className="w-full">Most Loved</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-all/clothing" className="w-full">Clothing</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-all/bags" className="w-full">Bags</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-all/shoes" className="w-full">Shoes</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/for-all/jewelry" className="w-full">Jewelry</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Signature Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger className="text-muted-foreground hover:text-accent transition-colors px-3 py-2 text-sm font-medium flex items-center" data-testid="nav-signature">
+                  SIGNATURE
+                  <ChevronDown className="w-3 h-3 ml-1" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-48">
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/signature/capsule-collections" className="w-full">Capsule Collections</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/signature/designer-picks" className="w-full">Designer Picks</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/collections/signature/seasonal-highlights" className="w-full">Seasonal Highlights</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
 
@@ -275,21 +430,85 @@ export function Navigation() {
               </SheetTrigger>
               <SheetContent side="right" className="w-[300px] sm:w-[400px]">
                 <nav className="flex flex-col space-y-4 mt-8">
-                  <Link href="/collections/men" className="text-lg font-medium" data-testid="mobile-nav-men">
-                    Men Collection
-                  </Link>
-                  <Link href="/collections/women" className="text-lg font-medium" data-testid="mobile-nav-women">
-                    Women Collections
-                  </Link>
-                  <Link href="/collections/new-in" className="text-lg font-medium" data-testid="mobile-nav-new-in">
-                    New In
-                  </Link>
-                  <Link href="/collections/essentials" className="text-lg font-medium" data-testid="mobile-nav-essentials">
-                    Essentials
-                  </Link>
-                  <Link href="/collections/signature" className="text-lg font-medium" data-testid="mobile-nav-signature">
-                    Signature
-                  </Link>
+                  {/* For Her Mobile */}
+                  <div className="space-y-2">
+                    <div className="text-lg font-semibold" data-testid="mobile-nav-for-her">For Her</div>
+                    <div className="pl-4 space-y-2">
+                      <Link href="/collections/for-her/new-arrivals" className="block text-sm">New Arrivals</Link>
+                      <Link href="/collections/for-her/most-loved" className="block text-sm">Most Loved</Link>
+                      <div className="text-sm font-medium text-muted-foreground mt-2">Clothing</div>
+                      <Link href="/collections/for-her/clothing/casual" className="block text-xs pl-2">Casual</Link>
+                      <Link href="/collections/for-her/clothing/evening" className="block text-xs pl-2">Evening</Link>
+                      <Link href="/collections/for-her/clothing/formal" className="block text-xs pl-2">Formal</Link>
+                      <div className="text-sm font-medium text-muted-foreground mt-2">Bags</div>
+                      <Link href="/collections/for-her/bags/casual" className="block text-xs pl-2">Casual</Link>
+                      <Link href="/collections/for-her/bags/formal" className="block text-xs pl-2">Formal</Link>
+                      <div className="text-sm font-medium text-muted-foreground mt-2">Shoes</div>
+                      <Link href="/collections/for-her/shoes/heels" className="block text-xs pl-2">Heels</Link>
+                      <Link href="/collections/for-her/shoes/flats" className="block text-xs pl-2">Flats</Link>
+                      <Link href="/collections/for-her/shoes/slippers" className="block text-xs pl-2">Slippers</Link>
+                      <Link href="/collections/for-her/shoes/sneakers" className="block text-xs pl-2">Sneakers</Link>
+                      <div className="text-sm font-medium text-muted-foreground mt-2">Jewelry</div>
+                      <Link href="/collections/for-her/jewelry/set" className="block text-xs pl-2">Set</Link>
+                      <Link href="/collections/for-her/jewelry/earring" className="block text-xs pl-2">Earring</Link>
+                      <Link href="/collections/for-her/jewelry/necklace" className="block text-xs pl-2">Necklace</Link>
+                      <Link href="/collections/for-her/jewelry/bracelet" className="block text-xs pl-2">Bracelet</Link>
+                      <Link href="/collections/for-her/jewelry/ring" className="block text-xs pl-2">Ring</Link>
+                      <Link href="/collections/for-her/jewelry/anklet" className="block text-xs pl-2">Anklet</Link>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4" />
+
+                  {/* For Him Mobile */}
+                  <div className="space-y-2">
+                    <div className="text-lg font-semibold" data-testid="mobile-nav-for-him">For Him</div>
+                    <div className="pl-4 space-y-2">
+                      <Link href="/collections/for-him/new-arrivals" className="block text-sm">New Arrivals</Link>
+                      <Link href="/collections/for-him/most-loved" className="block text-sm">Most Loved</Link>
+                      <div className="text-sm font-medium text-muted-foreground mt-2">Clothing</div>
+                      <Link href="/collections/for-him/clothing/casual" className="block text-xs pl-2">Casual</Link>
+                      <Link href="/collections/for-him/clothing/formal" className="block text-xs pl-2">Formal</Link>
+                      <div className="text-sm font-medium text-muted-foreground mt-2">Bags</div>
+                      <Link href="/collections/for-him/bags/casual" className="block text-xs pl-2">Casual</Link>
+                      <Link href="/collections/for-him/bags/formal" className="block text-xs pl-2">Formal</Link>
+                      <div className="text-sm font-medium text-muted-foreground mt-2">Shoes</div>
+                      <Link href="/collections/for-him/shoes/sneakers" className="block text-xs pl-2">Sneakers</Link>
+                      <Link href="/collections/for-him/shoes/slippers" className="block text-xs pl-2">Slippers</Link>
+                      <Link href="/collections/for-him/shoes/formal" className="block text-xs pl-2">Formal</Link>
+                      <div className="text-sm font-medium text-muted-foreground mt-2">Jewelry</div>
+                      <Link href="/collections/for-him/jewelry/necklaces" className="block text-xs pl-2">Necklaces</Link>
+                      <Link href="/collections/for-him/jewelry/bracelets" className="block text-xs pl-2">Bracelets</Link>
+                      <Link href="/collections/for-him/jewelry/rings" className="block text-xs pl-2">Rings</Link>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4" />
+
+                  {/* For All Mobile */}
+                  <div className="space-y-2">
+                    <div className="text-lg font-semibold" data-testid="mobile-nav-for-all">For All</div>
+                    <div className="pl-4 space-y-2">
+                      <Link href="/collections/for-all/new-arrivals" className="block text-sm">New Arrivals</Link>
+                      <Link href="/collections/for-all/most-loved" className="block text-sm">Most Loved</Link>
+                      <Link href="/collections/for-all/clothing" className="block text-sm">Clothing</Link>
+                      <Link href="/collections/for-all/bags" className="block text-sm">Bags</Link>
+                      <Link href="/collections/for-all/shoes" className="block text-sm">Shoes</Link>
+                      <Link href="/collections/for-all/jewelry" className="block text-sm">Jewelry</Link>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4" />
+
+                  {/* Signature Mobile */}
+                  <div className="space-y-2">
+                    <div className="text-lg font-semibold" data-testid="mobile-nav-signature">SIGNATURE</div>
+                    <div className="pl-4 space-y-2">
+                      <Link href="/collections/signature/capsule-collections" className="block text-sm">Capsule Collections</Link>
+                      <Link href="/collections/signature/designer-picks" className="block text-sm">Designer Picks</Link>
+                      <Link href="/collections/signature/seasonal-highlights" className="block text-sm">Seasonal Highlights</Link>
+                    </div>
+                  </div>
                   
                   {isAuthenticated && (
                     <>
