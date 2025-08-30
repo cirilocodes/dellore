@@ -266,6 +266,7 @@ export const wishlists = pgTable("wishlists", {
 export const reviews = pgTable("reviews", {
   id: uuid("id").defaultRandom().primaryKey(),
   productId: uuid("product_id").references(() => products.id, { onDelete: "cascade" }).notNull(),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "cascade" }),
   userId: varchar("user_id").references(() => users.id),
   name: varchar("name", { length: 255 }).notNull(),
   email: varchar("email").notNull(),
@@ -274,6 +275,20 @@ export const reviews = pgTable("reviews", {
   comment: text("comment"),
   isApproved: boolean("is_approved").default(false),
   isVerifiedPurchase: boolean("is_verified_purchase").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Review requests table for tracking review invitations
+export const reviewRequests = pgTable("review_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "cascade" }).notNull(),
+  userId: varchar("user_id").references(() => users.id),
+  email: varchar("email").notNull(),
+  status: varchar("status").default("pending"), // pending, sent, completed, expired
+  requestSentAt: timestamp("request_sent_at"),
+  reminderSentAt: timestamp("reminder_sent_at"),
+  reviewSubmittedAt: timestamp("review_submitted_at"),
+  expiresAt: timestamp("expires_at"), // Review requests expire after 30 days
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -467,6 +482,21 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
     fields: [reviews.productId],
     references: [products.id],
   }),
+  order: one(orders, {
+    fields: [reviews.orderId],
+    references: [orders.id],
+  }),
+}));
+
+export const reviewRequestsRelations = relations(reviewRequests, ({ one }) => ({
+  order: one(orders, {
+    fields: [reviewRequests.orderId],
+    references: [orders.id],
+  }),
+  user: one(users, {
+    fields: [reviewRequests.userId],
+    references: [users.id],
+  }),
 }));
 
 export const suppliersRelations = relations(suppliers, ({ many }) => ({
@@ -594,6 +624,11 @@ export const insertReviewSchema = createInsertSchema(reviews).omit({
   createdAt: true,
 });
 
+export const insertReviewRequestSchema = createInsertSchema(reviewRequests).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertSupplierSchema = createInsertSchema(suppliers).omit({
   id: true,
   createdAt: true,
@@ -711,3 +746,26 @@ export const PROCUREMENT_STATUSES = {
 } as const;
 
 export type ProcurementStatus = typeof PROCUREMENT_STATUSES[keyof typeof PROCUREMENT_STATUSES];
+
+export const REVIEW_REQUEST_STATUSES = {
+  PENDING: "pending",
+  SENT: "sent", 
+  COMPLETED: "completed",
+  EXPIRED: "expired"
+} as const;
+
+export type ReviewRequestStatus = typeof REVIEW_REQUEST_STATUSES[keyof typeof REVIEW_REQUEST_STATUSES];
+
+// Type exports
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type Collection = typeof collections.$inferSelect;
+export type InsertCollection = z.infer<typeof insertCollectionSchema>;
+export type Product = typeof products.$inferSelect;
+export type InsertProduct = z.infer<typeof insertProductSchema>;
+export type Order = typeof orders.$inferSelect;
+export type InsertOrder = z.infer<typeof insertOrderSchema>;
+export type Review = typeof reviews.$inferSelect;
+export type InsertReview = z.infer<typeof insertReviewSchema>;
+export type ReviewRequest = typeof reviewRequests.$inferSelect;
+export type InsertReviewRequest = z.infer<typeof insertReviewRequestSchema>;

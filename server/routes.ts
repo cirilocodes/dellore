@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { z } from "zod";
-import { insertProductSchema, insertFeaturedProductSchema, insertCollectionSchema, loginUserSchema, registerUserSchema, insertSupplierSchema, insertSupplierProductSchema, insertOrderSchema, ORDER_STATUSES } from "@shared/schema";
+import { insertProductSchema, insertFeaturedProductSchema, insertCollectionSchema, loginUserSchema, registerUserSchema, insertSupplierSchema, insertSupplierProductSchema, insertOrderSchema, insertReviewSchema, insertReviewRequestSchema, ORDER_STATUSES } from "@shared/schema";
 import { calculatePricing, type PricingInput } from "@shared/pricing";
 import { paystackService } from "./paystack";
 
@@ -206,6 +206,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Review routes
+  app.get('/api/products/:productId/reviews', async (req, res) => {
+    try {
+      const reviews = await storage.getProductReviews(req.params.productId);
+      res.json(reviews);
+    } catch (error) {
+      console.error("Error fetching product reviews:", error);
+      res.status(500).json({ message: "Failed to fetch reviews" });
+    }
+  });
+
+  app.post('/api/reviews', async (req, res) => {
+    try {
+      const reviewData = insertReviewSchema.parse(req.body);
+      
+      // If user is authenticated, use their ID and mark as verified purchase if they bought the product
+      if (req.isAuthenticated()) {
+        reviewData.userId = req.user.id;
+        
+        // Check if this is a verified purchase
+        if (reviewData.orderId) {
+          const order = await storage.getOrder(reviewData.orderId);
+          if (order && order.userId === req.user.id && order.status === 'delivered') {
+            reviewData.isVerifiedPurchase = true;
+            
+            // Update review request status if exists
+            const reviewRequest = await storage.getReviewRequest(reviewData.orderId);
+            if (reviewRequest) {
+              await storage.updateReviewRequestStatus(reviewRequest.id, 'completed');
+            }
+          }
+        }
+      }
+      
+      const review = await storage.createReview(reviewData);
+      res.json(review);
+    } catch (error) {
+      console.error("Error creating review:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid review data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create review" });
+    }
+  });
+
+  app.put('/api/admin/reviews/:reviewId/approve', requireAdmin, async (req, res) => {
+    try {
+      const review = await storage.approveReview(req.params.reviewId);
+      if (!review) {
+        return res.status(404).json({ message: "Review not found" });
+      }
+      res.json(review);
+    } catch (error) {
+      console.error("Error approving review:", error);
+      res.status(500).json({ message: "Failed to approve review" });
+    }
+  });
+
+  // Review request routes
+  app.get('/api/orders/:orderId/review-request', async (req, res) => {
+    try {
+      const reviewRequest = await storage.getReviewRequest(req.params.orderId);
+      if (!reviewRequest) {
+        return res.status(404).json({ message: "Review request not found" });
+      }
+      res.json(reviewRequest);
+    } catch (error) {
+      console.error("Error fetching review request:", error);
+      res.status(500).json({ message: "Failed to fetch review request" });
+    }
+  });
+
+  app.get('/api/orders/:orderId/reviews', async (req, res) => {
+    try {
+      const reviews = await storage.getOrderReviews(req.params.orderId);
+      res.json(reviews);
+    } catch (error) {
+      console.error("Error fetching order reviews:", error);
+      res.status(500).json({ message: "Failed to fetch order reviews" });
+    }
+  });
+
   // Order routes
   app.get('/api/orders', requireAuth, async (req: any, res) => {
     try {
@@ -266,6 +348,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       if (!success) {
         return res.status(404).json({ message: "Order not found" });
+      }
+
+      // Create review request when order is marked as delivered
+      if (status === 'delivered') {
+        try {
+          const order = await storage.getOrder(orderId);
+          if (order) {
+            // Check if review request already exists
+            const existingRequest = await storage.getReviewRequest(orderId);
+            if (!existingRequest) {
+              const expiresAt = new Date();
+              expiresAt.setDate(expiresAt.getDate() + 30); // 30 days to submit review
+              
+              await storage.createReviewRequest({
+                orderId,
+                userId: order.userId,
+                email: order.email,
+                status: 'pending',
+                expiresAt,
+              });
+            }
+          }
+        } catch (error) {
+          console.error("Error creating review request:", error);
+          // Don't fail the order update if review request creation fails
+        }
       }
 
       res.json({ message: "Order status updated successfully" });

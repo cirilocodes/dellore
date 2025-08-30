@@ -10,6 +10,7 @@ import {
   cartItems,
   wishlists,
   reviews,
+  reviewRequests,
   suppliers,
   supplierProducts,
   procurementOrders,
@@ -18,7 +19,7 @@ import {
   settings,
   auditLog,
   type User,
-  type UpsertUser,
+  type InsertUser,
   type Product,
   type InsertProduct,
   type Collection,
@@ -35,6 +36,8 @@ import {
   type InsertWishlist,
   type Review,
   type InsertReview,
+  type ReviewRequest,
+  type InsertReviewRequest,
   type Supplier,
   type InsertSupplier,
   type SupplierProduct,
@@ -59,8 +62,8 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   getUsers(): Promise<User[]>;
-  createUser(user: Omit<UpsertUser, 'id'>): Promise<User>;
-  upsertUser(user: UpsertUser): Promise<User>;
+  createUser(user: InsertUser): Promise<User>;
+  upsertUser(user: InsertUser): Promise<User>;
 
   // Product operations
   getProducts(): Promise<Product[]>;
@@ -116,6 +119,14 @@ export interface IStorage {
   getProductReviews(productId: string): Promise<Review[]>;
   createReview(review: InsertReview): Promise<Review>;
   approveReview(id: string): Promise<Review | undefined>;
+  getOrderReviews(orderId: string): Promise<Review[]>;
+
+  // Review request operations
+  createReviewRequest(reviewRequest: InsertReviewRequest): Promise<ReviewRequest>;
+  getReviewRequest(orderId: string): Promise<ReviewRequest | undefined>;
+  updateReviewRequestStatus(id: string, status: string, metadata?: Record<string, any>): Promise<ReviewRequest | undefined>;
+  getPendingReviewRequests(): Promise<ReviewRequest[]>;
+  getExpiredReviewRequests(): Promise<ReviewRequest[]>;
 
   // Admin stats
   getAdminStats(): Promise<{
@@ -178,7 +189,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createUser(userData: Omit<UpsertUser, 'id'>): Promise<User> {
+  async createUser(userData: InsertUser): Promise<User> {
     const [user] = await db.insert(users).values(userData).returning();
     return user;
   }
@@ -187,7 +198,7 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(users).orderBy(users.createdAt);
   }
 
-  async upsertUser(userData: UpsertUser): Promise<User> {
+  async upsertUser(userData: InsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
       .values(userData)
@@ -548,6 +559,63 @@ export class DatabaseStorage implements IStorage {
       .where(eq(reviews.id, id))
       .returning();
     return approvedReview;
+  }
+
+  async getOrderReviews(orderId: string): Promise<Review[]> {
+    return await db
+      .select()
+      .from(reviews)
+      .where(eq(reviews.orderId, orderId))
+      .orderBy(desc(reviews.createdAt));
+  }
+
+  // Review request operations
+  async createReviewRequest(reviewRequest: InsertReviewRequest): Promise<ReviewRequest> {
+    const [newReviewRequest] = await db.insert(reviewRequests).values(reviewRequest).returning();
+    return newReviewRequest;
+  }
+
+  async getReviewRequest(orderId: string): Promise<ReviewRequest | undefined> {
+    const [reviewRequest] = await db
+      .select()
+      .from(reviewRequests)
+      .where(eq(reviewRequests.orderId, orderId));
+    return reviewRequest;
+  }
+
+  async updateReviewRequestStatus(id: string, status: string, metadata?: Record<string, any>): Promise<ReviewRequest | undefined> {
+    const updateData: Partial<InsertReviewRequest> = { status };
+    
+    if (status === 'sent') {
+      updateData.requestSentAt = new Date();
+    } else if (status === 'completed') {
+      updateData.reviewSubmittedAt = new Date();
+    }
+    
+    const [updatedRequest] = await db
+      .update(reviewRequests)
+      .set(updateData)
+      .where(eq(reviewRequests.id, id))
+      .returning();
+    return updatedRequest;
+  }
+
+  async getPendingReviewRequests(): Promise<ReviewRequest[]> {
+    return await db
+      .select()
+      .from(reviewRequests)
+      .where(eq(reviewRequests.status, 'pending'))
+      .orderBy(desc(reviewRequests.createdAt));
+  }
+
+  async getExpiredReviewRequests(): Promise<ReviewRequest[]> {
+    return await db
+      .select()
+      .from(reviewRequests)
+      .where(and(
+        eq(reviewRequests.status, 'sent'),
+        sql`${reviewRequests.expiresAt} < NOW()`
+      ));
   }
 
   // Admin stats
