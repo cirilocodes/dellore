@@ -1,0 +1,39 @@
+Calculations (shared util, used server & client):
+landed = (supplierCost*fx) + intl + local + duties + (supplierCost*fx*fees%) + misc
+price = (rule=multiplier ? landed*arg : rule=margin ? landed/(1-arg/100) : arg)
+apply markdownPct then psychological rounding ('none'|'99'|'95'); compute margin% & profit.
+
+Admin:
+- Inventory Grid (Excel-like): inline edit, fill-down, copy/paste, filters, CSV import/export; views: Supplier Catalog, Costing & Pricing, Publish Queue.
+- “Add Product” from Inventory: pick SupplierProduct(s) → create CatalogItem, variant builder (sizes/colors, SKU DLR-{slug}-{color}-{size}), image upload, status=draft → Validate & Mark Ready → Publish (SEO + sitemap).
+- Orders, Customers, Discounts, Content (hero/lookbook), Finance (GMV, Net after fees, Avg margin, Procurement spend; payout tables; month-end CSV), Settings (providers, shipping, pricing defaults, rounding).
+
+Storefront:
+- /, /collections, /products/[slug], /cart, /checkout, /account, /search + legal pages.
+- PDP shows availability message:
+  * policy=order_first → “Made-to-order. Delivery 9–13 days.”
+  * policy=stock → “In stock” (show qty threshold via visibleStock).
+
+Payments & webhooks:
+- Init via chosen provider (Paystack/Flutterwave), verify webhooks securely.
+- On paid:
+  * If policy=stock → decrement onHand and increment reserved; finalize on ship.
+  * If policy=order_first → increment pending; auto-create ProcurementOrder(s) grouped by supplier, generate PDF/CSV, email supplier.
+
+FX & pricing controls:
+- Global defaults (margin, rounding, shipping), price-change approval if delta >10%, PriceHistory.
+
+Security & QA:
+- RBAC for /admin, audit sensitive actions, rate limit, CSRF, secure cookies, a11y (AA), Lighthouse LCP<2.5s, CLS<0.1.
+- Tests: Playwright (add-to-cart → checkout → success; publish flow), Vitest (pricing + webhook signature).
+
+Seed & ENV:
+- Seed 2 suppliers, 10 supplier products, 8 items with variants + one admin.
+- README with all ENV: DATABASE_URL, NEXTAUTH_SECRET, email, storage, PAYSTACK_* and FLW_* keys + webhook secrets.
+
+Acceptance:
+1) Import CSVs, edit costs, Recompute → landed/price/margin correct with rounding.
+2) “Add Product” → publish; PDP appears with correct availability text.
+3) Test checkout → order=paid; Inventory mutates per policy; ProcurementOrders auto-generated & downloadable; receipt email sent.
+4) Finance dashboard shows GMV/Net/Margins; month-end CSV exports.
+5) Playwright/Vitest suites pass.
