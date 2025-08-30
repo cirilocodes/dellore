@@ -21,6 +21,9 @@ import CheckoutPage from "@/pages/checkout";
 import Collections from "@/pages/collections/index";
 import ProductPage from "@/pages/collections/product";
 import Account from "@/pages/account";
+import CapsuleCollections from "@/pages/signature/capsule-collections";
+import DesignerPicks from "@/pages/signature/designer-picks";
+import SeasonalHighlights from "@/pages/signature/seasonal-highlights";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -45,6 +48,9 @@ function Router() {
       <Route path="/checkout" component={CheckoutPage} />
       <Route path="/collections" component={Collections} />
       <Route path="/collections/:slug" component={ProductPage} />
+      <Route path="/collections/signature/capsule-collections" component={CapsuleCollections} />
+      <Route path="/collections/signature/designer-picks" component={DesignerPicks} />
+      <Route path="/collections/signature/seasonal-highlights" component={SeasonalHighlights} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/admin/featured-products" component={AdminFeaturedProducts} />
       <Route path="/admin/add-product" component={AddProductPage} />
