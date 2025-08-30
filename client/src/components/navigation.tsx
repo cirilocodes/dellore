@@ -88,21 +88,21 @@ export function Navigation() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-48">
                   <DropdownMenuItem asChild>
-                    <Link href="/collections/for-her/new-arrivals" className="w-full">New Arrivals</Link>
+                    <Link href="/collections?collection=for-her&filter=new-arrivals" className="w-full">New Arrivals</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/collections/for-her/most-loved" className="w-full">Most Loved</Link>
+                    <Link href="/collections?collection=for-her&filter=featured" className="w-full">Most Loved</Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Clothing</DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/collections/for-her/clothing/casual" className="w-full pl-4">Casual</Link>
+                    <Link href="/collections?collection=for-her&category=clothing&subcategory=casual" className="w-full pl-4">Casual</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/collections/for-her/clothing/evening" className="w-full pl-4">Evening</Link>
+                    <Link href="/collections?collection=for-her&category=clothing&subcategory=evening" className="w-full pl-4">Evening</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/collections/for-her/clothing/formal" className="w-full pl-4">Formal</Link>
+                    <Link href="/collections?collection=for-her&category=clothing&subcategory=formal" className="w-full pl-4">Formal</Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Bags</DropdownMenuItem>
@@ -157,10 +157,10 @@ export function Navigation() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-48">
                   <DropdownMenuItem asChild>
-                    <Link href="/collections/for-him/new-arrivals" className="w-full">New Arrivals</Link>
+                    <Link href="/collections?collection=for-him&filter=new-arrivals" className="w-full">New Arrivals</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/collections/for-him/most-loved" className="w-full">Most Loved</Link>
+                    <Link href="/collections?collection=for-him&filter=featured" className="w-full">Most Loved</Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="font-medium text-muted-foreground cursor-default">Clothing</DropdownMenuItem>
@@ -211,10 +211,10 @@ export function Navigation() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-48">
                   <DropdownMenuItem asChild>
-                    <Link href="/collections/for-all/new-arrivals" className="w-full">New Arrivals</Link>
+                    <Link href="/collections?collection=for-all&filter=new-arrivals" className="w-full">New Arrivals</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/collections/for-all/most-loved" className="w-full">Most Loved</Link>
+                    <Link href="/collections?collection=for-all&filter=featured" className="w-full">Most Loved</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/collections/for-all/clothing" className="w-full">Clothing</Link>

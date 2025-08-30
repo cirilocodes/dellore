@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -10,9 +10,18 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest } from "@/lib/queryClient";
 import { ArrowLeft, Plus, X } from "lucide-react";
 import { z } from "zod";
+
+// Collection interface
+interface Collection {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+}
 
 // Product form schema matching the backend
 const productFormSchema = z.object({
@@ -22,6 +31,7 @@ const productFormSchema = z.object({
   shortDescription: z.string().optional(),
   basePrice: z.string().min(1, "Base price is required"),
   compareAtPrice: z.string().optional(),
+  collectionId: z.string().optional(),
   imageUrls: z.array(z.string()).optional(),
   colors: z.array(z.string()).optional(),
   sizes: z.array(z.string()).optional(),
@@ -36,6 +46,11 @@ export default function AddProductPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Fetch collections for selection
+  const { data: collections = [], isLoading: collectionsLoading } = useQuery<Collection[]>({
+    queryKey: ["/api/collections"],
+  });
+
   const [formData, setFormData] = useState<ProductForm>({
     name: "",
     slug: "",
@@ -43,6 +58,7 @@ export default function AddProductPage() {
     shortDescription: "",
     basePrice: "",
     compareAtPrice: "",
+    collectionId: "",
     stockQuantity: 0,
     imageUrls: [],
     colors: [],
@@ -93,6 +109,7 @@ export default function AddProductPage() {
         shortDescription: "",
         basePrice: "",
         compareAtPrice: "",
+        collectionId: "",
         stockQuantity: 0,
         imageUrls: [],
         colors: [],
@@ -257,6 +274,30 @@ export default function AddProductPage() {
                     required
                   />
                 </div>
+              </div>
+
+              {/* Collection Selection */}
+              <div className="space-y-2">
+                <Label htmlFor="collectionId">Category Collection</Label>
+                <Select 
+                  value={formData.collectionId} 
+                  onValueChange={(value) => setFormData({ ...formData, collectionId: value })}
+                >
+                  <SelectTrigger data-testid="select-collection">
+                    <SelectValue placeholder="Select a collection category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">No collection</SelectItem>
+                    {collections.map((collection) => (
+                      <SelectItem key={collection.id} value={collection.id}>
+                        {collection.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-sm text-muted-foreground">
+                  Choose the main category for this product (For Him, For Her, For All, etc.)
+                </p>
               </div>
 
               {/* Descriptions */}

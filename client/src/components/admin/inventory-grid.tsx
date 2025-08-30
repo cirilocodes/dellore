@@ -71,6 +71,7 @@ const COLUMNS = {
   "supplier-catalog": [
     { key: "name", label: "Product Name", editable: true, width: 200 },
     { key: "sku", label: "SKU", editable: true, width: 120 },
+    { key: "collectionId", label: "Collection", editable: true, width: 140, type: "select" },
     { key: "supplierCost", label: "Supplier Cost", editable: true, width: 120, type: "number" },
     { key: "supplierCurrency", label: "Currency", editable: true, width: 100, type: "select" },
     { key: "stockQuantity", label: "Stock", editable: true, width: 80, type: "number" },
@@ -92,6 +93,7 @@ const COLUMNS = {
   "publish-queue": [
     { key: "name", label: "Product Name", editable: false, width: 200 },
     { key: "sku", label: "SKU", editable: false, width: 120 },
+    { key: "collectionId", label: "Collection", editable: true, width: 140, type: "select" },
     { key: "basePrice", label: "Price", editable: false, width: 100 },
     { key: "stockQuantity", label: "Stock", editable: false, width: 80 },
     { key: "status", label: "Status", editable: false, width: 100 },
@@ -107,6 +109,7 @@ export function InventoryGrid() {
   const [searchQuery, setSearchQuery] = useState("");
   const [editingCell, setEditingCell] = useState<{ rowId: string; column: string } | null>(null);
   const [filters, setFilters] = useState<Record<string, string>>({});
+  const [selectedCollection, setSelectedCollection] = useState<string>("all");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch data
@@ -254,10 +257,15 @@ export function InventoryGrid() {
   };
 
   const columns = COLUMNS[viewMode];
-  const filteredItems = items.filter(item => 
-    item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.sku.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredItems = items.filter(item => {
+    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.sku.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesCollection = selectedCollection === "all" || 
+      item.collectionId === selectedCollection;
+    
+    return matchesSearch && matchesCollection;
+  });
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -340,6 +348,24 @@ export function InventoryGrid() {
               />
             </div>
           </div>
+          
+          {/* Collection Filter */}
+          <div className="min-w-[180px]">
+            <Select value={selectedCollection} onValueChange={setSelectedCollection}>
+              <SelectTrigger>
+                <SelectValue placeholder="Filter by collection" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Collections</SelectItem>
+                {collections.map((collection) => (
+                  <SelectItem key={collection.id} value={collection.id}>
+                    {collection.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
           <Badge variant="secondary">
             {selectedItems.size} selected
           </Badge>
@@ -545,6 +571,10 @@ function GridCell({
     formattedValue = formatPrice(Number(displayValue) || 0);
   } else if (column.key === "computedMargin" || column.key.includes("Percentage")) {
     formattedValue = formatPercentage(Number(displayValue) || 0);
+  } else if (column.key === "collectionId") {
+    // Display collection name instead of ID
+    const collection = collections.find(c => c.id === displayValue);
+    formattedValue = collection ? collection.name : "No Collection";
   } else if (column.key === "status") {
     return (
       <Badge className={`${getStatusColor(String(displayValue))} text-xs`}>
@@ -568,6 +598,14 @@ function GridCell({
 
 function getSelectOptions(columnKey: string, suppliers: Supplier[], collections: Collection[]) {
   switch (columnKey) {
+    case "collectionId":
+      return [
+        { value: "", label: "No Collection" },
+        ...collections.map(collection => ({
+          value: collection.id,
+          label: collection.name,
+        })),
+      ];
     case "supplierCurrency":
       return [
         { value: "USD", label: "USD" },

@@ -4,8 +4,8 @@ import { Footer } from "@/components/footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Heart, ShoppingCart, Filter, X } from "lucide-react";
-import { Link } from "wouter";
-import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { useState, useEffect } from "react";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -29,6 +29,7 @@ interface Collection {
 }
 
 export default function Collections() {
+  const [location] = useLocation();
   const [selectedCollection, setSelectedCollection] = useState<string>("all");
   const [priceRange, setPriceRange] = useState([100, 500]);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
@@ -43,6 +44,35 @@ export default function Collections() {
   const { data: collections, isLoading: collectionsLoading } = useQuery<Collection[]>({
     queryKey: ["/api/collections"],
   });
+
+  // Parse URL parameters to set initial filters
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const collectionParam = urlParams.get('collection');
+    const filterParam = urlParams.get('filter');
+    const categoryParam = urlParams.get('category');
+    const subcategoryParam = urlParams.get('subcategory');
+    
+    if (collectionParam && collections && collections.length > 0) {
+      const collection = collections.find(c => c.slug === collectionParam);
+      if (collection) {
+        setSelectedCollection(collection.id);
+      }
+    }
+    
+    // Handle specific filters like new-arrivals, featured
+    if (filterParam === 'featured') {
+      // Could filter by featured products if we track that
+    }
+    
+    // Handle category/subcategory filters by setting tags
+    if (categoryParam || subcategoryParam) {
+      const tags = [];
+      if (categoryParam) tags.push(categoryParam);
+      if (subcategoryParam) tags.push(subcategoryParam);
+      // We could use tags for filtering, but for now we'll just set collection
+    }
+  }, [location, collections]);
 
   // Filter products based on selected criteria
   const filteredProducts = products?.filter(product => {
