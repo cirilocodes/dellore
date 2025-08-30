@@ -29,9 +29,9 @@ export default function AdminDashboard() {
   const { toast } = useToast();
   const { user, isLoading } = useAuth();
 
-  // Redirect to home if not admin
+  // Redirect to home if not authorized admin
   useEffect(() => {
-    if (!isLoading && user?.role !== 'admin') {
+    if (!isLoading && user?.email !== 'delloreofficial@gmail.com') {
       toast({
         title: "Access Denied",
         description: "Admin access required",
@@ -46,10 +46,10 @@ export default function AdminDashboard() {
 
   const { data: stats, isLoading: statsLoading } = useQuery<AdminStats>({
     queryKey: ["/api/admin/stats"],
-    enabled: user?.role === 'admin',
+    enabled: user?.email === 'delloreofficial@gmail.com',
   });
 
-  if (isLoading || user?.role !== 'admin') {
+  if (isLoading || user?.email !== 'delloreofficial@gmail.com') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-spin h-8 w-8 border-2 border-accent border-t-transparent rounded-full"></div>

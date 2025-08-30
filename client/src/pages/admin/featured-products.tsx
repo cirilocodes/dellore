@@ -32,9 +32,9 @@ export default function AdminFeaturedProducts() {
   const queryClient = useQueryClient();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
-  // Redirect to home if not admin
+  // Redirect to home if not authorized admin
   useEffect(() => {
-    if (!isLoading && user?.role !== 'admin') {
+    if (!isLoading && user?.email !== 'delloreofficial@gmail.com') {
       toast({
         title: "Access Denied",
         description: "Admin access required",
@@ -49,12 +49,12 @@ export default function AdminFeaturedProducts() {
 
   const { data: featuredProducts, isLoading: featuredLoading } = useQuery<FeaturedProduct[]>({
     queryKey: ["/api/featured-products"],
-    enabled: user?.role === 'admin',
+    enabled: user?.email === 'delloreofficial@gmail.com',
   });
 
   const { data: allProducts, isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
-    enabled: user?.role === 'admin',
+    enabled: user?.email === 'delloreofficial@gmail.com',
   });
 
   const addFeaturedMutation = useMutation({
@@ -81,7 +81,7 @@ export default function AdminFeaturedProducts() {
           variant: "destructive",
         });
         setTimeout(() => {
-          window.location.href = "/api/login";
+          window.location.href = "/auth";
         }, 500);
         return;
       }
@@ -112,7 +112,7 @@ export default function AdminFeaturedProducts() {
           variant: "destructive",
         });
         setTimeout(() => {
-          window.location.href = "/api/login";
+          window.location.href = "/auth";
         }, 500);
         return;
       }

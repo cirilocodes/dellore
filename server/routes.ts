@@ -1,23 +1,52 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth } from "./auth";
 import { z } from "zod";
-import { insertProductSchema, insertFeaturedProductSchema, insertCollectionSchema } from "@shared/schema";
+import { insertProductSchema, insertFeaturedProductSchema, insertCollectionSchema, loginUserSchema, registerUserSchema } from "@shared/schema";
+
+// Authentication middleware
+function requireAuth(req: any, res: any, next: any) {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+  next();
+}
+
+// Admin middleware
+function requireAdmin(req: any, res: any, next: any) {
+  if (!req.isAuthenticated() || req.user?.role !== 'admin') {
+    return res.status(403).json({ message: "Admin access required" });
+  }
+  next();
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
-  await setupAuth(app);
+  setupAuth(app);
 
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  // Validation endpoints
+  app.post('/api/validate/login', async (req, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
+      const result = loginUserSchema.safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).json({ errors: result.error.errors });
+      }
+      res.json({ valid: true });
     } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
+      res.status(500).json({ message: "Validation failed" });
+    }
+  });
+
+  app.post('/api/validate/register', async (req, res) => {
+    try {
+      const result = registerUserSchema.safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).json({ errors: result.error.errors });
+      }
+      res.json({ valid: true });
+    } catch (error) {
+      res.status(500).json({ message: "Validation failed" });
     }
   });
 
@@ -45,15 +74,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/products', isAuthenticated, async (req: any, res) => {
+  app.post('/api/products', requireAdmin, async (req: any, res) => {
     try {
-      // Check if user is admin
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
-      }
-
       const productData = insertProductSchema.parse(req.body);
       const product = await storage.createProduct(productData);
       res.json(product);
@@ -101,15 +123,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/featured-products', isAuthenticated, async (req: any, res) => {
+  app.post('/api/featured-products', requireAdmin, async (req: any, res) => {
     try {
-      // Check if user is admin
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
-      }
-
       const featuredProductData = insertFeaturedProductSchema.parse(req.body);
       const featuredProduct = await storage.addFeaturedProduct(featuredProductData);
       res.json(featuredProduct);
@@ -122,15 +137,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/featured-products/:productId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/featured-products/:productId', requireAdmin, async (req: any, res) => {
     try {
-      // Check if user is admin
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
-      }
-
       const success = await storage.removeFeaturedProduct(req.params.productId);
       if (!success) {
         return res.status(404).json({ message: "Featured product not found" });
@@ -145,7 +153,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Cart routes
   app.get('/api/cart', async (req: any, res) => {
     try {
-      const userId = req.isAuthenticated() ? req.user.claims.sub : undefined;
+      const userId = req.isAuthenticated() ? req.user.id : undefined;
       const sessionId = req.sessionID;
       
       const cart = await storage.getCart(userId, sessionId);
@@ -157,9 +165,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Wishlist routes
-  app.get('/api/wishlist', isAuthenticated, async (req: any, res) => {
+  app.get('/api/wishlist', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const wishlist = await storage.getUserWishlist(userId);
       res.json(wishlist);
     } catch (error) {
@@ -168,9 +176,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/wishlist', isAuthenticated, async (req: any, res) => {
+  app.post('/api/wishlist', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { productId } = req.body;
       
       const wishlist = await storage.addToWishlist({ userId, productId });
@@ -181,9 +189,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/wishlist/:productId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/wishlist/:productId', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const success = await storage.removeFromWishlist(userId, req.params.productId);
       
       if (!success) {
@@ -197,10 +205,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Order routes
-  app.get('/api/orders', isAuthenticated, async (req: any, res) => {
+  app.get('/api/orders', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
+      const userId = req.user.id;
+      const user = req.user;
       
       let orders;
       if (user?.role === 'admin') {
@@ -217,15 +225,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin stats route
-  app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/stats', requireAdmin, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      
-      if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
-      }
-
       const stats = await storage.getAdminStats();
       res.json(stats);
     } catch (error) {

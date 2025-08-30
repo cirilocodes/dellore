@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 import Home from "@/pages/home";
 import Landing from "@/pages/landing";
+import AuthPage from "@/pages/auth";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminFeaturedProducts from "@/pages/admin/featured-products";
 import Collections from "@/pages/collections/index";
@@ -20,7 +21,10 @@ function Router() {
   return (
     <Switch>
       {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <>
+          <Route path="/" component={Landing} />
+          <Route path="/auth" component={AuthPage} />
+        </>
       ) : (
         <>
           <Route path="/" component={Home} />

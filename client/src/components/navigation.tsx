@@ -156,16 +156,24 @@ export function Navigation() {
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <a href="/api/logout" className="flex items-center" data-testid="link-logout">
+                    <button 
+                      onClick={() => {
+                        fetch('/api/logout', { method: 'POST' })
+                          .then(() => window.location.href = '/')
+                          .catch(() => window.location.href = '/');
+                      }}
+                      className="flex items-center w-full text-left"
+                      data-testid="button-logout"
+                    >
                       <LogOut className="mr-2 h-4 w-4" />
                       Sign Out
-                    </a>
+                    </button>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
               <Button asChild data-testid="button-login">
-                <a href="/api/login">Sign In</a>
+                <Link href="/auth">Sign In</Link>
               </Button>
             )}
 
