@@ -44,22 +44,6 @@ interface ProductForm {
 
 export default function SelectFromInventoryPage() {
   const { user } = useAuth();
-
-  // Check admin access first, before any other hooks
-  if (user?.email !== 'delloreofficial@gmail.com') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center">
-          <h1 className="text-2xl font-semibold mb-2">Access Denied</h1>
-          <p className="text-muted-foreground">Admin access required</p>
-          <Button asChild className="mt-4">
-            <Link href="/">Go Home</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -83,6 +67,21 @@ export default function SelectFromInventoryPage() {
     stockQuantity: 0,
     status: "draft",
   });
+
+  // Check admin access after all hooks are called
+  if (user?.email !== 'delloreofficial@gmail.com') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <h1 className="text-2xl font-semibold mb-2">Access Denied</h1>
+          <p className="text-muted-foreground">Admin access required</p>
+          <Button asChild className="mt-4">
+            <Link href="/">Go Home</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   // Filter supplier products based on search
   const filteredInventory = supplierProducts.filter(item =>
