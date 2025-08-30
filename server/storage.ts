@@ -4,6 +4,8 @@ import {
   collections,
   featuredProducts,
   orders,
+  orderItems,
+  orderStatusHistory,
   carts,
   cartItems,
   wishlists,
@@ -50,6 +52,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql, count } from "drizzle-orm";
+import { nanoid } from "nanoid";
 
 export interface IStorage {
   // User operations
@@ -95,7 +98,13 @@ export interface IStorage {
   getUserOrders(userId: string): Promise<Order[]>;
   createOrder(order: InsertOrder): Promise<Order>;
   updateOrder(id: string, order: Partial<InsertOrder>): Promise<Order | undefined>;
-  updateOrderStatus(id: string, status: string): Promise<Order | undefined>;
+  getOrdersWithDetails(): Promise<any[]>;
+  updateOrderStatus(orderId: string, updates: {
+    status: string;
+    notes?: string;
+    trackingNumber?: string;
+    kartghTrackingNumber?: string;
+  }): Promise<boolean>;
 
   // Wishlist operations
   getUserWishlist(userId: string): Promise<(Wishlist & { product: Product })[]>;
@@ -370,13 +379,121 @@ export class DatabaseStorage implements IStorage {
     return updatedOrder;
   }
 
-  async updateOrderStatus(id: string, status: string): Promise<Order | undefined> {
-    const [updatedOrder] = await db
-      .update(orders)
-      .set({ status, updatedAt: new Date() })
-      .where(eq(orders.id, id))
-      .returning();
-    return updatedOrder;
+  async getOrdersWithDetails(): Promise<any[]> {
+    try {
+      const ordersData = await db.select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        total: orders.total,
+        status: orders.status,
+        paymentStatus: orders.paymentStatus,
+        createdAt: orders.createdAt,
+        paidAt: orders.paidAt,
+        procuredAt: orders.procuredAt,
+        shippedAt: orders.shippedAt,
+        deliveredAt: orders.deliveredAt,
+        trackingNumber: orders.trackingNumber,
+        kartghTrackingNumber: orders.kartghTrackingNumber,
+        userId: orders.userId,
+      }).from(orders)
+        .orderBy(desc(orders.createdAt));
+
+      // Get order details with items and customer info
+      const ordersWithDetails = await Promise.all(
+        ordersData.map(async (order) => {
+          // Get order items
+          const items = await db.select({
+            id: orderItems.id,
+            name: orderItems.name,
+            size: orderItems.size,
+            color: orderItems.color,
+            quantity: orderItems.quantity,
+            price: orderItems.price,
+            total: orderItems.total,
+          }).from(orderItems)
+            .where(eq(orderItems.orderId, order.id));
+
+          // Get customer info
+          const customer = await db.select({
+            firstName: users.firstName,
+            lastName: users.lastName,
+            email: users.email,
+          }).from(users)
+            .where(eq(users.id, order.userId))
+            .limit(1);
+
+          return {
+            ...order,
+            items,
+            customer: customer[0] || { firstName: "", lastName: "", email: "" },
+          };
+        })
+      );
+
+      return ordersWithDetails;
+    } catch (error) {
+      console.error("Error fetching orders with details:", error);
+      return [];
+    }
+  }
+
+  async updateOrderStatus(orderId: string, updates: {
+    status: string;
+    notes?: string;
+    trackingNumber?: string;
+    kartghTrackingNumber?: string;
+  }): Promise<boolean> {
+    try {
+      const updateData: any = { 
+        status: updates.status,
+        updatedAt: new Date()
+      };
+      
+      // Set timestamps based on status
+      const now = new Date();
+      switch (updates.status) {
+        case "paid":
+          updateData.paidAt = now;
+          break;
+        case "procured":
+          updateData.procuredAt = now;
+          break;
+        case "shipped":
+          updateData.shippedAt = now;
+          break;
+        case "delivered":
+          updateData.deliveredAt = now;
+          break;
+      }
+
+      // Add tracking numbers if provided
+      if (updates.trackingNumber !== undefined) {
+        updateData.trackingNumber = updates.trackingNumber;
+      }
+      if (updates.kartghTrackingNumber !== undefined) {
+        updateData.kartghTrackingNumber = updates.kartghTrackingNumber;
+      }
+
+      // Update order
+      await db.update(orders)
+        .set(updateData)
+        .where(eq(orders.id, orderId));
+
+      // Add status history record if notes provided
+      if (updates.notes) {
+        await db.insert(orderStatusHistory).values({
+          orderId,
+          status: updates.status,
+          notes: updates.notes,
+          changedAt: now,
+        });
+      }
+
+      return true;
+    } catch (error) {
+      console.error("Error updating order status:", error);
+      return false;
+    }
   }
 
   // Wishlist operations

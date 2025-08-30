@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { z } from "zod";
-import { insertProductSchema, insertFeaturedProductSchema, insertCollectionSchema, loginUserSchema, registerUserSchema, insertSupplierSchema, insertSupplierProductSchema, insertOrderSchema } from "@shared/schema";
+import { insertProductSchema, insertFeaturedProductSchema, insertCollectionSchema, loginUserSchema, registerUserSchema, insertSupplierSchema, insertSupplierProductSchema, insertOrderSchema, ORDER_STATUSES } from "@shared/schema";
 import { calculatePricing, type PricingInput } from "@shared/pricing";
 import { paystackService } from "./paystack";
 
@@ -234,6 +234,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching admin stats:", error);
       res.status(500).json({ message: "Failed to fetch admin stats" });
+    }
+  });
+
+  // Admin order management routes
+  app.get('/api/admin/orders', requireAdmin, async (req, res) => {
+    try {
+      const orders = await storage.getOrdersWithDetails();
+      res.json(orders);
+    } catch (error) {
+      console.error("Error fetching admin orders:", error);
+      res.status(500).json({ message: "Failed to fetch orders" });
+    }
+  });
+
+  app.put('/api/admin/orders/:orderId/status', requireAdmin, async (req, res) => {
+    try {
+      const { orderId } = req.params;
+      const { status, notes, trackingNumber, kartghTrackingNumber } = req.body;
+
+      if (!ORDER_STATUSES.includes(status)) {
+        return res.status(400).json({ message: "Invalid order status" });
+      }
+
+      const success = await storage.updateOrderStatus(orderId, {
+        status,
+        notes,
+        trackingNumber,
+        kartghTrackingNumber,
+      });
+
+      if (!success) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+
+      res.json({ message: "Order status updated successfully" });
+    } catch (error) {
+      console.error("Error updating order status:", error);
+      res.status(500).json({ message: "Failed to update order status" });
     }
   });
 

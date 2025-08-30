@@ -163,14 +163,35 @@ export const orders = pgTable("orders", {
   subtotal: decimal("subtotal", { precision: 10, scale: 2 }).notNull(),
   shippingCost: decimal("shipping_cost", { precision: 10, scale: 2 }).default("0"),
   total: decimal("total", { precision: 10, scale: 2 }).notNull(),
-  status: varchar("status").default("pending"), // pending, processing, shipped, delivered, cancelled
+  
+  // Enhanced status tracking: pending → paid → procured → shipped → ready_for_delivery → delivered → completed
+  status: varchar("status").default("pending"), 
   paymentStatus: varchar("payment_status").default("pending"), // pending, paid, failed, refunded
   paymentMethod: varchar("payment_method"), // paystack, flutterwave, mobile_money
   paymentReference: varchar("payment_reference"),
+  
+  // Shipping and delivery information
   shippingAddress: jsonb("shipping_address"),
   billingAddress: jsonb("billing_address"),
   trackingNumber: varchar("tracking_number"),
+  kartghTrackingNumber: varchar("kartgh_tracking_number"), // Kartgh delivery tracking
+  
+  // Status timestamps for complete order lifecycle tracking
+  paidAt: timestamp("paid_at"),
+  procuredAt: timestamp("procured_at"),
+  shippedAt: timestamp("shipped_at"),
+  readyForDeliveryAt: timestamp("ready_for_delivery_at"),
+  deliveredAt: timestamp("delivered_at"),
+  completedAt: timestamp("completed_at"),
+  
+  // Procurement information
+  procuredBy: varchar("procured_by"), // Admin user who marked as procured
+  supplierOrderReference: varchar("supplier_order_reference"),
+  estimatedDeliveryDate: timestamp("estimated_delivery_date"),
+  actualDeliveryDate: timestamp("actual_delivery_date"),
+  
   notes: text("notes"),
+  internalNotes: text("internal_notes"), // Admin-only notes
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -187,6 +208,48 @@ export const orderItems = pgTable("order_items", {
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
   quantity: integer("quantity").notNull(),
   total: decimal("total", { precision: 10, scale: 2 }).notNull(),
+});
+
+// Order status history table for tracking status changes
+export const orderStatusHistory = pgTable("order_status_history", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "cascade" }).notNull(),
+  status: varchar("status").notNull(),
+  previousStatus: varchar("previous_status"),
+  changedBy: varchar("changed_by"), // Admin user ID or system
+  notes: text("notes"),
+  metadata: jsonb("metadata"), // Additional data like tracking numbers, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Procurement orders table for managing supplier orders
+export const procurementOrders = pgTable("procurement_orders", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  procurementNumber: varchar("procurement_number", { length: 50 }).notNull().unique(),
+  supplierId: uuid("supplier_id").references(() => suppliers.id),
+  supplierName: varchar("supplier_name").notNull(),
+  status: varchar("status").default("pending"), // pending, ordered, received, cancelled
+  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }),
+  currency: varchar("currency").default("USD"),
+  expectedDeliveryDate: timestamp("expected_delivery_date"),
+  actualDeliveryDate: timestamp("actual_delivery_date"),
+  trackingNumber: varchar("tracking_number"),
+  notes: text("notes"),
+  createdBy: varchar("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Procurement order items table
+export const procurementOrderItems = pgTable("procurement_order_items", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  procurementOrderId: uuid("procurement_order_id").references(() => procurementOrders.id, { onDelete: "cascade" }).notNull(),
+  supplierProductId: uuid("supplier_product_id").references(() => supplierProducts.id).notNull(),
+  customerOrderId: uuid("customer_order_id").references(() => orders.id),
+  quantity: integer("quantity").notNull(),
+  unitCost: decimal("unit_cost", { precision: 10, scale: 2 }).notNull(),
+  totalCost: decimal("total_cost", { precision: 10, scale: 2 }).notNull(),
+  specifications: jsonb("specifications"), // size, color, etc
 });
 
 // Wishlist table
@@ -251,35 +314,6 @@ export const supplierProducts = pgTable("supplier_products", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Procurement Orders (generated when customer places order_first policy items)
-export const procurementOrders = pgTable("procurement_orders", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  orderNumber: varchar("order_number", { length: 50 }).notNull().unique(),
-  supplierId: uuid("supplier_id").references(() => suppliers.id).notNull(),
-  status: varchar("status").default("pending"), // pending, sent, confirmed, shipped, received
-  totalValue: decimal("total_value", { precision: 10, scale: 2 }).notNull(),
-  currency: varchar("currency").default("USD"),
-  expectedDelivery: timestamp("expected_delivery"),
-  actualDelivery: timestamp("actual_delivery"),
-  pdfUrl: varchar("pdf_url"), // generated PDF link
-  csvUrl: varchar("csv_url"), // generated CSV link
-  emailSent: boolean("email_sent").default(false),
-  notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Procurement Order Items
-export const procurementOrderItems = pgTable("procurement_order_items", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  procurementOrderId: uuid("procurement_order_id").references(() => procurementOrders.id, { onDelete: "cascade" }).notNull(),
-  supplierProductId: uuid("supplier_product_id").references(() => supplierProducts.id).notNull(),
-  customerOrderId: uuid("customer_order_id").references(() => orders.id),
-  quantity: integer("quantity").notNull(),
-  unitCost: decimal("unit_cost", { precision: 10, scale: 2 }).notNull(),
-  totalCost: decimal("total_cost", { precision: 10, scale: 2 }).notNull(),
-  specifications: jsonb("specifications"), // size, color, etc
-});
 
 // Price History for tracking price changes
 export const priceHistory = pgTable("price_history", {
@@ -632,3 +666,45 @@ export type Settings = typeof settings.$inferSelect;
 export type InsertSettings = z.infer<typeof insertSettingsSchema>;
 export type AuditLog = typeof auditLog.$inferSelect;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+
+// New order management types
+export type OrderStatusHistory = typeof orderStatusHistory.$inferSelect;
+export type InsertOrderStatusHistory = z.infer<typeof insertOrderStatusHistorySchema>;
+
+// Missing insert schemas for new tables
+export const insertOrderStatusHistorySchema = createInsertSchema(orderStatusHistory).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Enhanced order status types
+export const ORDER_STATUSES = {
+  PENDING: "pending",
+  PAID: "paid", 
+  PROCURED: "procured",
+  SHIPPED: "shipped",
+  READY_FOR_DELIVERY: "ready_for_delivery",
+  DELIVERED: "delivered",
+  COMPLETED: "completed",
+  CANCELLED: "cancelled"
+} as const;
+
+export type OrderStatus = typeof ORDER_STATUSES[keyof typeof ORDER_STATUSES];
+
+export const PAYMENT_STATUSES = {
+  PENDING: "pending",
+  PAID: "paid",
+  FAILED: "failed", 
+  REFUNDED: "refunded"
+} as const;
+
+export type PaymentStatus = typeof PAYMENT_STATUSES[keyof typeof PAYMENT_STATUSES];
+
+export const PROCUREMENT_STATUSES = {
+  PENDING: "pending",
+  ORDERED: "ordered",
+  RECEIVED: "received",
+  CANCELLED: "cancelled"
+} as const;
+
+export type ProcurementStatus = typeof PROCUREMENT_STATUSES[keyof typeof PROCUREMENT_STATUSES];

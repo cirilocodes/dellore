@@ -14,10 +14,12 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
+  Truck,
   Eye,
   Download
 } from "lucide-react";
 import { formatPrice, formatPercentage } from "@shared/pricing";
+import { OrderManagement } from "./order-management";
 
 interface AdminStats {
   revenue: string;
@@ -64,16 +66,22 @@ export function AdminDashboard() {
   });
 
   // Fetch payment transactions
-  const { data: transactions = [], isLoading: transactionsLoading } = useQuery({
+  const { data: transactionsResponse, isLoading: transactionsLoading } = useQuery({
     queryKey: ["/api/payments/transactions"],
     enabled: activeTab === "payments",
   });
+  
+  const transactions = transactionsResponse?.data || [];
 
   const getOrderStatusColor = (status: string) => {
     switch (status) {
-      case "completed": return "bg-green-100 text-green-800";
-      case "processing": return "bg-blue-100 text-blue-800";
       case "pending": return "bg-yellow-100 text-yellow-800";
+      case "paid": return "bg-blue-100 text-blue-800";
+      case "procured": return "bg-indigo-100 text-indigo-800";
+      case "shipped": return "bg-purple-100 text-purple-800";
+      case "ready_for_delivery": return "bg-orange-100 text-orange-800";
+      case "delivered": return "bg-emerald-100 text-emerald-800";
+      case "completed": return "bg-green-100 text-green-800";
       case "cancelled": return "bg-red-100 text-red-800";
       default: return "bg-gray-100 text-gray-800";
     }
@@ -91,11 +99,15 @@ export function AdminDashboard() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "completed":
+      case "delivered":
       case "paid":
         return <CheckCircle className="w-3 h-3" />;
       case "pending":
-      case "processing":
+      case "procured":
         return <Clock className="w-3 h-3" />;
+      case "shipped":
+      case "ready_for_delivery":
+        return <Truck className="w-3 h-3" />;
       case "failed":
       case "cancelled":
         return <AlertCircle className="w-3 h-3" />;
@@ -242,58 +254,7 @@ export function AdminDashboard() {
         </TabsContent>
 
         <TabsContent value="orders" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>All Orders</CardTitle>
-              <CardDescription>Manage all customer orders</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {ordersLoading ? (
-                <div className="text-center py-8">Loading orders...</div>
-              ) : recentOrders.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">No orders found</div>
-              ) : (
-                <div className="space-y-4">
-                  {recentOrders.map((order) => (
-                    <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center space-x-4">
-                        <div>
-                          <p className="font-medium">{order.orderNumber}</p>
-                          <p className="text-sm text-muted-foreground">{order.customerName}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(order.createdAt).toLocaleString()}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-4">
-                        <div className="text-right">
-                          <p className="font-medium">{formatPrice(parseFloat(order.total))}</p>
-                        </div>
-                        <div className="flex flex-col space-y-1">
-                          <Badge className={`text-xs ${getOrderStatusColor(order.status)}`}>
-                            <span className="flex items-center space-x-1">
-                              {getStatusIcon(order.status)}
-                              <span>{order.status}</span>
-                            </span>
-                          </Badge>
-                          <Badge className={`text-xs ${getPaymentStatusColor(order.paymentStatus)}`}>
-                            <span className="flex items-center space-x-1">
-                              {getStatusIcon(order.paymentStatus)}
-                              <span>{order.paymentStatus}</span>
-                            </span>
-                          </Badge>
-                        </div>
-                        <Button size="sm" variant="outline" data-testid={`button-view-order-${order.id}`}>
-                          <Eye className="w-4 h-4 mr-2" />
-                          View
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <OrderManagement />
         </TabsContent>
 
         <TabsContent value="payments" className="space-y-6">
