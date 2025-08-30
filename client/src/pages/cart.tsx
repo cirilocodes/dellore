@@ -360,9 +360,12 @@ export default function CartPage() {
                 <Button 
                   className="w-full mt-6" 
                   size="lg"
+                  asChild
                   data-testid="button-checkout"
                 >
-                  Proceed to Checkout
+                  <Link href="/checkout">
+                    Proceed to Checkout
+                  </Link>
                 </Button>
                 
                 <Button 

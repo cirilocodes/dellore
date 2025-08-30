@@ -8,6 +8,13 @@ import {
   cartItems,
   wishlists,
   reviews,
+  suppliers,
+  supplierProducts,
+  procurementOrders,
+  procurementOrderItems,
+  priceHistory,
+  settings,
+  auditLog,
   type User,
   type UpsertUser,
   type Product,
@@ -26,6 +33,20 @@ import {
   type InsertWishlist,
   type Review,
   type InsertReview,
+  type Supplier,
+  type InsertSupplier,
+  type SupplierProduct,
+  type InsertSupplierProduct,
+  type ProcurementOrder,
+  type InsertProcurementOrder,
+  type ProcurementOrderItem,
+  type InsertProcurementOrderItem,
+  type PriceHistory,
+  type InsertPriceHistory,
+  type Settings,
+  type InsertSettings,
+  type AuditLog,
+  type InsertAuditLog,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql, count } from "drizzle-orm";
@@ -70,8 +91,10 @@ export interface IStorage {
   getOrders(): Promise<Order[]>;
   getOrder(id: string): Promise<Order | undefined>;
   getOrderByNumber(orderNumber: string): Promise<Order | undefined>;
+  getOrderByPaymentReference(paymentReference: string): Promise<Order | undefined>;
   getUserOrders(userId: string): Promise<Order[]>;
   createOrder(order: InsertOrder): Promise<Order>;
+  updateOrder(id: string, order: Partial<InsertOrder>): Promise<Order | undefined>;
   updateOrderStatus(id: string, status: string): Promise<Order | undefined>;
 
   // Wishlist operations
@@ -91,6 +114,46 @@ export interface IStorage {
     products: number;
     customers: number;
   }>;
+
+  // Supplier operations
+  getSuppliers(): Promise<Supplier[]>;
+  getSupplier(id: string): Promise<Supplier | undefined>;
+  createSupplier(supplier: InsertSupplier): Promise<Supplier>;
+  updateSupplier(id: string, supplier: Partial<InsertSupplier>): Promise<Supplier | undefined>;
+  deleteSupplier(id: string): Promise<boolean>;
+
+  // Supplier Product operations
+  getSupplierProducts(supplierId?: string): Promise<(SupplierProduct & { supplier: Supplier })[]>;
+  getSupplierProduct(id: string): Promise<SupplierProduct | undefined>;
+  createSupplierProduct(supplierProduct: InsertSupplierProduct): Promise<SupplierProduct>;
+  updateSupplierProduct(id: string, supplierProduct: Partial<InsertSupplierProduct>): Promise<SupplierProduct | undefined>;
+  deleteSupplierProduct(id: string): Promise<boolean>;
+
+  // Inventory operations
+  getInventoryItems(viewMode?: string, filters?: Record<string, string>): Promise<Product[]>;
+  bulkUpdateProducts(updates: { id: string; updates: Partial<InsertProduct> }[]): Promise<boolean>;
+  recomputeProductPricing(productIds: string[]): Promise<boolean>;
+
+  // Procurement operations
+  getProcurementOrders(): Promise<(ProcurementOrder & { supplier: Supplier; items: ProcurementOrderItem[] })[]>;
+  getProcurementOrder(id: string): Promise<(ProcurementOrder & { supplier: Supplier; items: ProcurementOrderItem[] }) | undefined>;
+  createProcurementOrder(order: InsertProcurementOrder): Promise<ProcurementOrder>;
+  updateProcurementOrder(id: string, order: Partial<InsertProcurementOrder>): Promise<ProcurementOrder | undefined>;
+  addProcurementOrderItems(items: InsertProcurementOrderItem[]): Promise<ProcurementOrderItem[]>;
+
+  // Price History operations
+  getPriceHistory(productId: string): Promise<PriceHistory[]>;
+  createPriceHistory(priceHistory: InsertPriceHistory): Promise<PriceHistory>;
+  approvePriceChange(id: string, approvedBy: string): Promise<PriceHistory | undefined>;
+
+  // Settings operations
+  getSettings(category?: string): Promise<Settings[]>;
+  getSetting(key: string): Promise<Settings | undefined>;
+  updateSetting(key: string, value: string, updatedBy: string): Promise<Settings>;
+
+  // Audit Log operations
+  createAuditLog(auditLog: InsertAuditLog): Promise<AuditLog>;
+  getAuditLogs(filters?: { userId?: string; entityType?: string; entityId?: string }): Promise<AuditLog[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -284,6 +347,11 @@ export class DatabaseStorage implements IStorage {
     return order;
   }
 
+  async getOrderByPaymentReference(paymentReference: string): Promise<Order | undefined> {
+    const [order] = await db.select().from(orders).where(eq(orders.paymentReference, paymentReference));
+    return order;
+  }
+
   async getUserOrders(userId: string): Promise<Order[]> {
     return await db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
   }
@@ -291,6 +359,15 @@ export class DatabaseStorage implements IStorage {
   async createOrder(order: InsertOrder): Promise<Order> {
     const [newOrder] = await db.insert(orders).values(order).returning();
     return newOrder;
+  }
+
+  async updateOrder(id: string, order: Partial<InsertOrder>): Promise<Order | undefined> {
+    const [updatedOrder] = await db
+      .update(orders)
+      .set({ ...order, updatedAt: new Date() })
+      .where(eq(orders.id, id))
+      .returning();
+    return updatedOrder;
   }
 
   async updateOrderStatus(id: string, status: string): Promise<Order | undefined> {
@@ -373,6 +450,264 @@ export class DatabaseStorage implements IStorage {
       products: productsResult?.count || 0,
       customers: customersResult?.count || 0,
     };
+  }
+
+  // Supplier operations
+  async getSuppliers(): Promise<Supplier[]> {
+    return await db.select().from(suppliers).where(eq(suppliers.isActive, true)).orderBy(suppliers.name);
+  }
+
+  async getSupplier(id: string): Promise<Supplier | undefined> {
+    const [supplier] = await db.select().from(suppliers).where(eq(suppliers.id, id));
+    return supplier;
+  }
+
+  async createSupplier(supplier: InsertSupplier): Promise<Supplier> {
+    const [newSupplier] = await db.insert(suppliers).values(supplier).returning();
+    return newSupplier;
+  }
+
+  async updateSupplier(id: string, supplier: Partial<InsertSupplier>): Promise<Supplier | undefined> {
+    const [updatedSupplier] = await db
+      .update(suppliers)
+      .set({ ...supplier, updatedAt: new Date() })
+      .where(eq(suppliers.id, id))
+      .returning();
+    return updatedSupplier;
+  }
+
+  async deleteSupplier(id: string): Promise<boolean> {
+    const result = await db.update(suppliers).set({ isActive: false }).where(eq(suppliers.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Supplier Product operations
+  async getSupplierProducts(supplierId?: string): Promise<(SupplierProduct & { supplier: Supplier })[]> {
+    const query = db
+      .select()
+      .from(supplierProducts)
+      .innerJoin(suppliers, eq(supplierProducts.supplierId, suppliers.id))
+      .where(eq(supplierProducts.isActive, true));
+
+    if (supplierId) {
+      query.where(eq(supplierProducts.supplierId, supplierId));
+    }
+
+    const results = await query.orderBy(supplierProducts.name);
+    
+    return results.map(result => ({
+      ...result.supplier_products,
+      supplier: result.suppliers
+    }));
+  }
+
+  async getSupplierProduct(id: string): Promise<SupplierProduct | undefined> {
+    const [supplierProduct] = await db.select().from(supplierProducts).where(eq(supplierProducts.id, id));
+    return supplierProduct;
+  }
+
+  async createSupplierProduct(supplierProduct: InsertSupplierProduct): Promise<SupplierProduct> {
+    const [newSupplierProduct] = await db.insert(supplierProducts).values(supplierProduct).returning();
+    return newSupplierProduct;
+  }
+
+  async updateSupplierProduct(id: string, supplierProduct: Partial<InsertSupplierProduct>): Promise<SupplierProduct | undefined> {
+    const [updatedSupplierProduct] = await db
+      .update(supplierProducts)
+      .set({ ...supplierProduct, updatedAt: new Date() })
+      .where(eq(supplierProducts.id, id))
+      .returning();
+    return updatedSupplierProduct;
+  }
+
+  async deleteSupplierProduct(id: string): Promise<boolean> {
+    const result = await db.update(supplierProducts).set({ isActive: false }).where(eq(supplierProducts.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Inventory operations
+  async getInventoryItems(viewMode?: string, filters?: Record<string, string>): Promise<Product[]> {
+    let query = db.select().from(products);
+    
+    // Apply view-specific filters
+    if (viewMode === "publish-queue") {
+      query = query.where(eq(products.status, "ready"));
+    }
+    
+    // Apply additional filters
+    if (filters?.status) {
+      query = query.where(eq(products.status, filters.status));
+    }
+    
+    return await query.orderBy(desc(products.updatedAt));
+  }
+
+  async bulkUpdateProducts(updates: { id: string; updates: Partial<InsertProduct> }[]): Promise<boolean> {
+    try {
+      await db.transaction(async (tx) => {
+        for (const { id, updates: productUpdates } of updates) {
+          await tx
+            .update(products)
+            .set({ ...productUpdates, updatedAt: new Date() })
+            .where(eq(products.id, id));
+        }
+      });
+      return true;
+    } catch (error) {
+      console.error("Bulk update failed:", error);
+      return false;
+    }
+  }
+
+  async recomputeProductPricing(productIds: string[]): Promise<boolean> {
+    try {
+      // Implementation would recalculate pricing for given products
+      // This is a placeholder - actual implementation would use the pricing engine
+      return true;
+    } catch (error) {
+      console.error("Pricing recomputation failed:", error);
+      return false;
+    }
+  }
+
+  // Procurement operations
+  async getProcurementOrders(): Promise<(ProcurementOrder & { supplier: Supplier; items: ProcurementOrderItem[] })[]> {
+    const orders = await db
+      .select()
+      .from(procurementOrders)
+      .innerJoin(suppliers, eq(procurementOrders.supplierId, suppliers.id))
+      .orderBy(desc(procurementOrders.createdAt));
+
+    const ordersWithItems = await Promise.all(
+      orders.map(async (order) => {
+        const items = await db
+          .select()
+          .from(procurementOrderItems)
+          .where(eq(procurementOrderItems.procurementOrderId, order.procurement_orders.id));
+
+        return {
+          ...order.procurement_orders,
+          supplier: order.suppliers,
+          items,
+        };
+      })
+    );
+
+    return ordersWithItems;
+  }
+
+  async getProcurementOrder(id: string): Promise<(ProcurementOrder & { supplier: Supplier; items: ProcurementOrderItem[] }) | undefined> {
+    const result = await db
+      .select()
+      .from(procurementOrders)
+      .innerJoin(suppliers, eq(procurementOrders.supplierId, suppliers.id))
+      .where(eq(procurementOrders.id, id));
+
+    if (result.length === 0) return undefined;
+
+    const order = result[0];
+    const items = await db
+      .select()
+      .from(procurementOrderItems)
+      .where(eq(procurementOrderItems.procurementOrderId, id));
+
+    return {
+      ...order.procurement_orders,
+      supplier: order.suppliers,
+      items,
+    };
+  }
+
+  async createProcurementOrder(order: InsertProcurementOrder): Promise<ProcurementOrder> {
+    const [newOrder] = await db.insert(procurementOrders).values(order).returning();
+    return newOrder;
+  }
+
+  async updateProcurementOrder(id: string, order: Partial<InsertProcurementOrder>): Promise<ProcurementOrder | undefined> {
+    const [updatedOrder] = await db
+      .update(procurementOrders)
+      .set({ ...order, updatedAt: new Date() })
+      .where(eq(procurementOrders.id, id))
+      .returning();
+    return updatedOrder;
+  }
+
+  async addProcurementOrderItems(items: InsertProcurementOrderItem[]): Promise<ProcurementOrderItem[]> {
+    const newItems = await db.insert(procurementOrderItems).values(items).returning();
+    return newItems;
+  }
+
+  // Price History operations
+  async getPriceHistory(productId: string): Promise<PriceHistory[]> {
+    return await db
+      .select()
+      .from(priceHistory)
+      .where(eq(priceHistory.productId, productId))
+      .orderBy(desc(priceHistory.createdAt));
+  }
+
+  async createPriceHistory(priceHistoryData: InsertPriceHistory): Promise<PriceHistory> {
+    const [newPriceHistory] = await db.insert(priceHistory).values(priceHistoryData).returning();
+    return newPriceHistory;
+  }
+
+  async approvePriceChange(id: string, approvedBy: string): Promise<PriceHistory | undefined> {
+    const [approvedPriceHistory] = await db
+      .update(priceHistory)
+      .set({ isApproved: true, approvedBy })
+      .where(eq(priceHistory.id, id))
+      .returning();
+    return approvedPriceHistory;
+  }
+
+  // Settings operations
+  async getSettings(category?: string): Promise<Settings[]> {
+    let query = db.select().from(settings);
+    
+    if (category) {
+      query = query.where(eq(settings.category, category));
+    }
+    
+    return await query.orderBy(settings.category, settings.key);
+  }
+
+  async getSetting(key: string): Promise<Settings | undefined> {
+    const [setting] = await db.select().from(settings).where(eq(settings.key, key));
+    return setting;
+  }
+
+  async updateSetting(key: string, value: string, updatedBy: string): Promise<Settings> {
+    const [setting] = await db
+      .insert(settings)
+      .values({ key, value, updatedBy })
+      .onConflictDoUpdate({
+        target: settings.key,
+        set: { value, updatedBy, updatedAt: new Date() },
+      })
+      .returning();
+    return setting;
+  }
+
+  // Audit Log operations
+  async createAuditLog(auditLogData: InsertAuditLog): Promise<AuditLog> {
+    const [newAuditLog] = await db.insert(auditLog).values(auditLogData).returning();
+    return newAuditLog;
+  }
+
+  async getAuditLogs(filters?: { userId?: string; entityType?: string; entityId?: string }): Promise<AuditLog[]> {
+    let query = db.select().from(auditLog);
+    
+    if (filters?.userId) {
+      query = query.where(eq(auditLog.userId, filters.userId));
+    }
+    if (filters?.entityType) {
+      query = query.where(eq(auditLog.entityType, filters.entityType));
+    }
+    if (filters?.entityId) {
+      query = query.where(eq(auditLog.entityId, filters.entityId));
+    }
+    
+    return await query.orderBy(desc(auditLog.createdAt));
   }
 }
 

@@ -13,6 +13,7 @@ import CartPage from "@/pages/cart";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminFeaturedProducts from "@/pages/admin/featured-products";
 import AddProductPage from "@/pages/admin/add-product";
+import CheckoutPage from "@/pages/checkout";
 import Collections from "@/pages/collections/index";
 import ProductPage from "@/pages/collections/product";
 import Account from "@/pages/account";
@@ -37,6 +38,7 @@ function Router() {
       
       <Route path="/wishlist" component={WishlistPage} />
       <Route path="/cart" component={CartPage} />
+      <Route path="/checkout" component={CheckoutPage} />
       <Route path="/collections" component={Collections} />
       <Route path="/collections/:slug" component={ProductPage} />
       <Route path="/admin" component={AdminDashboard} />
