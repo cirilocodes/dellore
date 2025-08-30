@@ -113,7 +113,7 @@ export function CollectionsPreview() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
                   <div className="absolute bottom-8 left-8 right-8 text-white">
                     <h3 className="text-2xl font-display font-light mb-2" data-testid={`text-collection-name-${collection.slug}`}>
-                      {collection.name}
+                      {collection.name.toUpperCase()}
                     </h3>
                     <p className="text-sm opacity-90 mb-4" data-testid={`text-collection-desc-${collection.slug}`}>
                       {getCollectionDescription(collection)}
