@@ -388,6 +388,8 @@ interface CreateProcurementDialogProps {
 }
 
 function CreateProcurementDialog({ open, onOpenChange, suppliers, onSubmit, isLoading }: CreateProcurementDialogProps) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const [formData, setFormData] = useState<NewProcurementOrder>({
     supplierId: "",
     expectedDelivery: "",
@@ -397,10 +399,7 @@ function CreateProcurementDialog({ open, onOpenChange, suppliers, onSubmit, isLo
   const [showAddSupplier, setShowAddSupplier] = useState(false);
   const [supplierForm, setSupplierForm] = useState({
     name: "",
-    email: "",
-    contact: "",
     address: "",
-    country: "Ghana",
     currency: "GHS"
   });
 
@@ -595,53 +594,28 @@ function CreateProcurementDialog({ open, onOpenChange, suppliers, onSubmit, isLo
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="supplier-name">Supplier Name</Label>
-                <Input
-                  id="supplier-name"
-                  value={supplierForm.name}
-                  onChange={(e) => setSupplierForm(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="Enter supplier name"
-                  data-testid="input-supplier-name"
-                />
-              </div>
-              <div>
-                <Label htmlFor="supplier-email">Email</Label>
-                <Input
-                  id="supplier-email"
-                  type="email"
-                  value={supplierForm.email}
-                  onChange={(e) => setSupplierForm(prev => ({ ...prev, email: e.target.value }))}
-                  placeholder="supplier@example.com"
-                  data-testid="input-supplier-email"
-                />
-              </div>
+            <div>
+              <Label htmlFor="supplier-name">Supplier Name *</Label>
+              <Input
+                id="supplier-name"
+                value={supplierForm.name}
+                onChange={(e) => setSupplierForm(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="Enter supplier name"
+                data-testid="input-supplier-name"
+              />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="supplier-contact">Contact Number</Label>
-                <Input
-                  id="supplier-contact"
-                  value={supplierForm.contact}
-                  onChange={(e) => setSupplierForm(prev => ({ ...prev, contact: e.target.value }))}
-                  placeholder="Phone number"
-                  data-testid="input-supplier-contact"
-                />
-              </div>
-              <div>
-                <Label htmlFor="supplier-currency">Currency</Label>
-                <Select value={supplierForm.currency} onValueChange={(value) => setSupplierForm(prev => ({ ...prev, currency: value }))}>
-                  <SelectTrigger data-testid="select-supplier-currency">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="GHS">GHS - Ghana Cedi</SelectItem>
-                    <SelectItem value="USD">USD - US Dollar</SelectItem>
-                    <SelectItem value="EUR">EUR - Euro</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div>
+              <Label htmlFor="supplier-currency">Currency</Label>
+              <Select value={supplierForm.currency} onValueChange={(value) => setSupplierForm(prev => ({ ...prev, currency: value }))}>
+                <SelectTrigger data-testid="select-supplier-currency">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="GHS">GHS - Ghana Cedi</SelectItem>
+                  <SelectItem value="USD">USD - US Dollar</SelectItem>
+                  <SelectItem value="EUR">EUR - Euro</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <Label htmlFor="supplier-address">Address</Label>
@@ -659,24 +633,34 @@ function CreateProcurementDialog({ open, onOpenChange, suppliers, onSubmit, isLo
             <Button 
               onClick={async () => {
                 try {
+                  const supplierData = {
+                    ...supplierForm,
+                    email: `${supplierForm.name.toLowerCase().replace(/\s+/g, '')}@supplier.com`, // Auto-generate email
+                    country: "Ghana" // Default country
+                  };
                   const response = await fetch('/api/suppliers', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(supplierForm)
+                    body: JSON.stringify(supplierData)
                   });
                   if (response.ok) {
                     const newSupplier = await response.json();
                     setFormData(prev => ({ ...prev, supplierId: newSupplier.id }));
                     setShowAddSupplier(false);
-                    setSupplierForm({ name: "", email: "", contact: "", address: "", country: "Ghana", currency: "GHS" });
+                    setSupplierForm({ name: "", address: "", currency: "GHS" });
                     // Refresh suppliers list
-                    window.location.reload();
+                    queryClient.invalidateQueries({ queryKey: ["/api/suppliers"] });
+                    toast({ title: "Supplier added successfully", description: `${newSupplier.name} has been added to your suppliers list.` });
+                  } else {
+                    const error = await response.json();
+                    toast({ title: "Failed to add supplier", description: error.message, variant: "destructive" });
                   }
                 } catch (error) {
                   console.error('Error adding supplier:', error);
+                  toast({ title: "Error", description: "Failed to add supplier. Please try again.", variant: "destructive" });
                 }
               }}
-              disabled={!supplierForm.name || !supplierForm.email}
+              disabled={!supplierForm.name.trim()}
               data-testid="button-save-supplier"
             >
               Add Supplier
