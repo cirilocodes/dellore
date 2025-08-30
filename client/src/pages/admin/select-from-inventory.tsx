@@ -50,6 +50,7 @@ export default function SelectFromInventoryPage() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSupplierProduct, setSelectedSupplierProduct] = useState<SupplierProduct | null>(null);
+  const [showAddForm, setShowAddForm] = useState(false);
 
   // Fetch collections and supplier products
   const { data: collections = [] } = useQuery<Collection[]>({
@@ -68,16 +69,30 @@ export default function SelectFromInventoryPage() {
     status: "draft",
   });
 
-  // Check admin access after all hooks are called
-  if (user?.email !== 'delloreofficial@gmail.com') {
+  const [newItemForm, setNewItemForm] = useState({
+    name: "",
+    supplierSku: "",
+    description: "",
+    category: "",
+    supplierCost: "",
+    currency: "USD",
+  });
+
+  // Always render the component structure, use conditional content
+  const isAdmin = user?.email === 'delloreofficial@gmail.com';
+
+  if (!isAdmin) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center">
-          <h1 className="text-2xl font-semibold mb-2">Access Denied</h1>
-          <p className="text-muted-foreground">Admin access required</p>
-          <Button asChild className="mt-4">
-            <Link href="/">Go Home</Link>
-          </Button>
+      <div className="min-h-screen bg-background">
+        <Navigation />
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-center">
+            <h1 className="text-2xl font-semibold mb-2">Access Denied</h1>
+            <p className="text-muted-foreground">Admin access required</p>
+            <Button asChild className="mt-4">
+              <Link href="/">Go Home</Link>
+            </Button>
+          </div>
         </div>
       </div>
     );

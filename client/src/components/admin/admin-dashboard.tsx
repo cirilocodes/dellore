@@ -456,7 +456,7 @@ export function AdminDashboard() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <Button asChild className="w-full" data-testid="button-add-product">
-                  <a href="/admin/select-from-inventory">Add from Inventory</a>
+                  <a href="/admin/add-from-inventory">Add from Inventory</a>
                 </Button>
                 <Button variant="outline" asChild className="w-full" data-testid="button-manage-drafts">
                   <a href="/admin/products?status=draft">Manage Draft Products</a>
