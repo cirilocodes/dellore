@@ -37,6 +37,15 @@ export function CollectionsPreview() {
     if (collection.imageUrl) return collection.imageUrl;
     
     // Default images based on collection name/slug
+    if (collection.slug.includes('for-him') || collection.name.toLowerCase().includes('for him')) {
+      return "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800";
+    }
+    if (collection.slug.includes('for-her') || collection.name.toLowerCase().includes('for her')) {
+      return "https://images.unsplash.com/photo-1494790108755-2616c5e1d7da?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800";
+    }
+    if (collection.slug.includes('for-all') || collection.name.toLowerCase().includes('for all')) {
+      return "https://images.unsplash.com/photo-1556821840-3a63f95609a7?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800";
+    }
     if (collection.slug.includes('new-in')) {
       return "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800";
     }
@@ -53,6 +62,15 @@ export function CollectionsPreview() {
     if (collection.description) return collection.description;
     
     // Default descriptions based on collection
+    if (collection.slug.includes('for-him') || collection.name.toLowerCase().includes('for him')) {
+      return "Sophisticated menswear for the modern gentleman";
+    }
+    if (collection.slug.includes('for-her') || collection.name.toLowerCase().includes('for her')) {
+      return "Elegant fashion for the discerning woman";
+    }
+    if (collection.slug.includes('for-all') || collection.name.toLowerCase().includes('for all')) {
+      return "Unisex essentials for every wardrobe";
+    }
     if (collection.slug.includes('new-in')) {
       return "Latest arrivals for the modern woman";
     }
