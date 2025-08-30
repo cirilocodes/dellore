@@ -5,8 +5,8 @@ export function BrandStory() {
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           <div className="order-2 lg:order-1">
             <img 
-              src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=600" 
-              alt="Artisan crafting luxury fashion items" 
+              src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600" 
+              alt="Luxury fashion atelier with elegant clothing designs" 
               className="rounded-lg shadow-2xl w-full h-auto hover-lift" 
               data-testid="image-brand-story"
             />
