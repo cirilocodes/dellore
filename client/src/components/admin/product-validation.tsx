@@ -14,7 +14,8 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { useQueryClient } from "@tanstack/react-query";
 import { 
   CheckCircle, 
   XCircle, 
@@ -74,6 +75,7 @@ const VALIDATION_RULES = [
 
 export function ProductValidationPage() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [validationResults, setValidationResults] = useState<ValidationResult[]>([]);
   const [currentTab, setCurrentTab] = useState<"draft" | "ready" | "published">("draft");

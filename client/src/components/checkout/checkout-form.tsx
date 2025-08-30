@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { formatPrice } from "@shared/pricing";
 import { ShoppingCart, CreditCard, Truck, Shield, ChevronRight } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";

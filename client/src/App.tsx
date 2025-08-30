@@ -13,6 +13,10 @@ import CartPage from "@/pages/cart";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminFeaturedProducts from "@/pages/admin/featured-products";
 import AddProductPage from "@/pages/admin/add-product";
+import AdminInventoryPage from "@/pages/admin-inventory";
+import AdminProductValidationPage from "@/pages/admin-product-validation";
+import AdminVariantsPage from "@/pages/admin-variants";
+import AdminFinancePage from "@/pages/admin-finance";
 import CheckoutPage from "@/pages/checkout";
 import Collections from "@/pages/collections/index";
 import ProductPage from "@/pages/collections/product";
@@ -44,6 +48,10 @@ function Router() {
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/admin/featured-products" component={AdminFeaturedProducts} />
       <Route path="/admin/add-product" component={AddProductPage} />
+      <Route path="/admin/inventory" component={AdminInventoryPage} />
+      <Route path="/admin/products/validation" component={AdminProductValidationPage} />
+      <Route path="/admin/products/variants" component={AdminVariantsPage} />
+      <Route path="/admin/finance" component={AdminFinancePage} />
       <Route component={NotFound} />
     </Switch>
   );

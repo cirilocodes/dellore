@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useQuery, useMutation, queryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { calculatePricing, type PricingInput, formatPrice, formatPercentage } from "@shared/pricing";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -100,6 +100,7 @@ const COLUMNS = {
 } as const;
 
 export function InventoryGrid() {
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [viewMode, setViewMode] = useState<ViewMode>("supplier-catalog");
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());

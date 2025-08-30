@@ -18,7 +18,8 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { useQueryClient } from "@tanstack/react-query";
 import { 
   Plus, 
   Minus, 
@@ -86,6 +87,7 @@ const DEFAULT_VARIANT_OPTIONS: VariantOption[] = [
 
 export function VariantBuilder() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   
   // Product base information
   const [productBase, setProductBase] = useState<ProductBase>({
