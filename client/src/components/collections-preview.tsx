@@ -41,7 +41,7 @@ export function CollectionsPreview() {
       return "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800";
     }
     if (collection.slug.includes('for-her') || collection.name.toLowerCase().includes('for her')) {
-      return "https://images.unsplash.com/photo-1494790108755-2616c5e1d7da?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800";
+      return "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800";
     }
     if (collection.slug.includes('for-all') || collection.name.toLowerCase().includes('for all')) {
       return "https://images.unsplash.com/photo-1556821840-3a63f95609a7?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=800";
