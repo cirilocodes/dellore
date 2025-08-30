@@ -70,9 +70,11 @@ export default function AdminDashboard() {
               <p className="text-muted-foreground" data-testid="text-dashboard-welcome">Welcome back, Admin. Here's what's happening today.</p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
-              <Button data-testid="button-add-product">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Product
+              <Button asChild data-testid="button-add-product">
+                <Link href="/admin/add-product">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Product
+                </Link>
               </Button>
               <Button variant="outline" data-testid="button-view-orders">
                 View Orders

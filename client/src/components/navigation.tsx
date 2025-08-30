@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -27,8 +27,20 @@ import {
 export function Navigation() {
   const { theme, toggleTheme } = useTheme();
   const { user, isAuthenticated } = useAuth();
-  const [cartCount] = useState(2); // TODO: Connect to actual cart state
-  const [wishlistCount] = useState(3); // TODO: Connect to actual wishlist state
+  
+  // Fetch real cart and wishlist counts
+  const { data: cart } = useQuery({
+    queryKey: ["/api/cart"],
+    enabled: true,
+  });
+  
+  const { data: wishlist } = useQuery({
+    queryKey: ["/api/wishlist"],
+    enabled: !!user,
+  });
+  
+  const cartCount = (cart as any)?.items?.length || 0;
+  const wishlistCount = (wishlist as any)?.length || 0;
 
   return (
     <nav className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
@@ -94,13 +106,16 @@ export function Navigation() {
                   size="icon"
                   data-testid="button-wishlist"
                   className="text-muted-foreground hover:text-accent relative"
+                  asChild
                 >
-                  <Heart className="w-5 h-5" />
-                  {wishlistCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-accent text-accent-foreground text-xs rounded-full w-4 h-4 flex items-center justify-center" data-testid="text-wishlist-count">
-                      {wishlistCount}
-                    </span>
-                  )}
+                  <Link href="/wishlist">
+                    <Heart className="w-5 h-5" />
+                    {wishlistCount > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-accent text-accent-foreground text-xs rounded-full w-4 h-4 flex items-center justify-center" data-testid="text-wishlist-count">
+                        {wishlistCount}
+                      </span>
+                    )}
+                  </Link>
                 </Button>
 
                 {/* Cart */}
@@ -109,13 +124,16 @@ export function Navigation() {
                   size="icon"
                   data-testid="button-cart"
                   className="text-muted-foreground hover:text-accent relative"
+                  asChild
                 >
-                  <ShoppingCart className="w-5 h-5" />
-                  {cartCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-accent text-accent-foreground text-xs rounded-full w-4 h-4 flex items-center justify-center" data-testid="text-cart-count">
-                      {cartCount}
-                    </span>
-                  )}
+                  <Link href="/cart">
+                    <ShoppingCart className="w-5 h-5" />
+                    {cartCount > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-accent text-accent-foreground text-xs rounded-full w-4 h-4 flex items-center justify-center" data-testid="text-cart-count">
+                        {cartCount}
+                      </span>
+                    )}
+                  </Link>
                 </Button>
               </>
             )}
@@ -191,18 +209,43 @@ export function Navigation() {
               </SheetTrigger>
               <SheetContent side="right" className="w-[300px] sm:w-[400px]">
                 <nav className="flex flex-col space-y-4 mt-8">
-                  <Link href="/collections">
-                    <a className="text-lg font-medium" data-testid="mobile-nav-collections">Collections</a>
+                  <Link href="/collections" className="text-lg font-medium" data-testid="mobile-nav-collections">
+                    Collections
                   </Link>
-                  <Link href="/collections/new-in">
-                    <a className="text-lg font-medium" data-testid="mobile-nav-new-in">New In</a>
+                  <Link href="/collections/new-in" className="text-lg font-medium" data-testid="mobile-nav-new-in">
+                    New In
                   </Link>
-                  <Link href="/collections/essentials">
-                    <a className="text-lg font-medium" data-testid="mobile-nav-essentials">Essentials</a>
+                  <Link href="/collections/essentials" className="text-lg font-medium" data-testid="mobile-nav-essentials">
+                    Essentials
                   </Link>
-                  <Link href="/collections/signature">
-                    <a className="text-lg font-medium" data-testid="mobile-nav-signature">Signature</a>
+                  <Link href="/collections/signature" className="text-lg font-medium" data-testid="mobile-nav-signature">
+                    Signature
                   </Link>
+                  
+                  {isAuthenticated && (
+                    <>
+                      <div className="border-t pt-4 mt-4">
+                        <Link href="/wishlist" className="text-lg font-medium flex items-center" data-testid="mobile-nav-wishlist">
+                          <Heart className="w-5 h-5 mr-2" />
+                          Wishlist
+                          {wishlistCount > 0 && (
+                            <span className="ml-2 bg-accent text-accent-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                              {wishlistCount}
+                            </span>
+                          )}
+                        </Link>
+                        <Link href="/cart" className="text-lg font-medium flex items-center mt-3" data-testid="mobile-nav-cart">
+                          <ShoppingCart className="w-5 h-5 mr-2" />
+                          Cart
+                          {cartCount > 0 && (
+                            <span className="ml-2 bg-accent text-accent-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                              {cartCount}
+                            </span>
+                          )}
+                        </Link>
+                      </div>
+                    </>
+                  )}
                 </nav>
               </SheetContent>
             </Sheet>

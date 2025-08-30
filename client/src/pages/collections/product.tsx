@@ -1,10 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRoute } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
 import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { apiRequest } from "@/lib/queryClient";
 import { Heart, ShoppingCart, Star } from "lucide-react";
 import { useState } from "react";
 
@@ -28,10 +31,81 @@ export default function ProductPage() {
   const [selectedSize, setSelectedSize] = useState<string>("");
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: product, isLoading } = useQuery<Product>({
     queryKey: [`/api/products/slug/${params?.slug}`],
     enabled: !!params?.slug,
+  });
+  
+  const addToCartMutation = useMutation({
+    mutationFn: async () => {
+      if (!product) throw new Error("No product selected");
+      await apiRequest("POST", "/api/cart/add", {
+        productId: product.id,
+        quantity,
+        selectedSize,
+        selectedColor,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+      toast({
+        title: "Added to cart",
+        description: `${product?.name} has been added to your cart`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add item to cart",
+        variant: "destructive",
+      });
+    },
+  });
+  
+  const addToWishlistMutation = useMutation({
+    mutationFn: async () => {
+      if (!product) throw new Error("No product selected");
+      if (!isAuthenticated) {
+        throw new Error("Please sign in to add items to your wishlist");
+      }
+      await apiRequest("POST", "/api/wishlist", {
+        productId: product.id,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/wishlist"] });
+      toast({
+        title: "Added to wishlist",
+        description: `${product?.name} has been saved to your wishlist`,
+      });
+    },
+    onError: (error: any) => {
+      if (error.message?.includes("sign in")) {
+        toast({
+          title: "Sign in required",
+          description: "Please sign in to add items to your wishlist",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/auth";
+        }, 1500);
+      } else if (error.message?.includes("already exists")) {
+        toast({
+          title: "Already in wishlist",
+          description: "This item is already in your wishlist",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to add item to wishlist",
+          variant: "destructive",
+        });
+      }
+    },
   });
 
   if (isLoading) {
@@ -261,21 +335,24 @@ export default function ProductPage() {
               <Button 
                 className="w-full" 
                 size="lg"
-                disabled={!isInStock}
+                disabled={!isInStock || addToCartMutation.isPending}
+                onClick={() => addToCartMutation.mutate()}
                 data-testid="button-add-to-cart"
               >
                 <ShoppingCart className="w-5 h-5 mr-2" />
-                Add to Cart
+                {addToCartMutation.isPending ? "Adding..." : "Add to Cart"}
               </Button>
               
               <Button 
                 variant="outline" 
                 className="w-full" 
                 size="lg"
+                disabled={addToWishlistMutation.isPending}
+                onClick={() => addToWishlistMutation.mutate()}
                 data-testid="button-add-to-wishlist"
               >
                 <Heart className="w-5 h-5 mr-2" />
-                Add to Wishlist
+                {addToWishlistMutation.isPending ? "Adding..." : "Add to Wishlist"}
               </Button>
             </div>
 

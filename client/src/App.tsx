@@ -8,8 +8,11 @@ import { useAuth } from "@/hooks/useAuth";
 import Home from "@/pages/home";
 import Landing from "@/pages/landing";
 import AuthPage from "@/pages/auth";
+import WishlistPage from "@/pages/wishlist";
+import CartPage from "@/pages/cart";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminFeaturedProducts from "@/pages/admin/featured-products";
+import AddProductPage from "@/pages/admin/add-product";
 import Collections from "@/pages/collections/index";
 import ProductPage from "@/pages/collections/product";
 import Account from "@/pages/account";
@@ -32,10 +35,13 @@ function Router() {
         </>
       )}
       
+      <Route path="/wishlist" component={WishlistPage} />
+      <Route path="/cart" component={CartPage} />
       <Route path="/collections" component={Collections} />
       <Route path="/collections/:slug" component={ProductPage} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/admin/featured-products" component={AdminFeaturedProducts} />
+      <Route path="/admin/add-product" component={AddProductPage} />
       <Route component={NotFound} />
     </Switch>
   );
