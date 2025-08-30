@@ -225,17 +225,19 @@ export const orderStatusHistory = pgTable("order_status_history", {
 // Procurement orders table for managing supplier orders
 export const procurementOrders = pgTable("procurement_orders", {
   id: uuid("id").defaultRandom().primaryKey(),
-  procurementNumber: varchar("procurement_number", { length: 50 }).notNull().unique(),
+  procurementNumber: varchar("procurement_number", { length: 50 }).unique(),
+  orderNumber: varchar("order_number", { length: 50 }),
   supplierId: uuid("supplier_id").references(() => suppliers.id),
-  supplierName: varchar("supplier_name").notNull(),
+  supplierName: varchar("supplier_name"),
   status: varchar("status").default("pending"), // pending, ordered, received, cancelled
-  totalAmount: decimal("total_amount", { precision: 10, scale: 2 }),
+  totalValue: decimal("total_value", { precision: 10, scale: 2 }),
   currency: varchar("currency").default("USD"),
-  expectedDeliveryDate: timestamp("expected_delivery_date"),
-  actualDeliveryDate: timestamp("actual_delivery_date"),
-  trackingNumber: varchar("tracking_number"),
+  expectedDelivery: timestamp("expected_delivery"),
+  actualDelivery: timestamp("actual_delivery"),
+  emailSent: boolean("email_sent").default(false),
+  pdfUrl: varchar("pdf_url"),
+  csvUrl: varchar("csv_url"),
   notes: text("notes"),
-  createdBy: varchar("created_by").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -279,13 +281,14 @@ export const reviews = pgTable("reviews", {
 export const suppliers = pgTable("suppliers", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: varchar("name", { length: 255 }).notNull(),
-  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  slug: varchar("slug", { length: 255 }),
   email: varchar("email").notNull(),
   phone: varchar("phone"),
   contactPerson: varchar("contact_person"),
+  contact: varchar("contact"), // phone/contact number
   address: text("address"),
-  country: varchar("country").default("China"),
-  currency: varchar("currency").default("USD"),
+  country: varchar("country").default("Ghana"),
+  currency: varchar("currency").default("GHS"),
   paymentTerms: varchar("payment_terms"), // 30 days, 60 days, etc
   leadTime: integer("lead_time").default(7), // days
   minimumOrder: decimal("minimum_order", { precision: 10, scale: 2 }),
