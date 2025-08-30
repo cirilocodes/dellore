@@ -6,7 +6,7 @@ import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { User as SelectUser } from "@shared/schema";
-import connectPg from "connect-pg-simple";
+import createMemoryStore from "memorystore";
 
 declare global {
   namespace Express {
@@ -30,16 +30,15 @@ async function comparePasswords(supplied: string, stored: string) {
 }
 
 export function setupAuth(app: Express) {
-  const PostgresSessionStore = connectPg(session);
+  const MemoryStore = createMemoryStore(session);
   
   const sessionSettings: session.SessionOptions = {
     secret: process.env.SESSION_SECRET || "dellore-luxury-fashion-secret-key-2024",
     resave: false,
     saveUninitialized: false,
-    store: new PostgresSessionStore({
-      conString: process.env.DATABASE_URL,
-      createTableIfMissing: false, // Table already exists, don't try to recreate
-      ttl: 7 * 24 * 60 * 60, // 7 days
+    store: new MemoryStore({
+      checkPeriod: 86400000, // Prune expired entries every 24h
+      ttl: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
     }),
     cookie: {
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
