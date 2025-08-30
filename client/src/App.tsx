@@ -15,7 +15,8 @@ import AdminFeaturedProducts from "@/pages/admin/featured-products";
 import AddProductPage from "@/pages/admin/add-product";
 import SimpleAddProductPage from "@/pages/admin/simple-add-product";
 import AddFromInventoryPage from "@/pages/admin/add-from-inventory";
-import AdminInventoryPage from "@/pages/admin-inventory";
+import AdminInventoryPage from "@/pages/admin/inventory";
+import ProductDraftsPage from "@/pages/admin/product-drafts";
 import AdminProductValidationPage from "@/pages/admin-product-validation";
 import AdminVariantsPage from "@/pages/admin-variants";
 import AdminFinancePage from "@/pages/admin-finance";
@@ -59,6 +60,7 @@ function Router() {
       <Route path="/admin/simple-add-product" component={SimpleAddProductPage} />
       <Route path="/admin/add-from-inventory" component={AddFromInventoryPage} />
       <Route path="/admin/inventory" component={AdminInventoryPage} />
+      <Route path="/admin/product-drafts" component={ProductDraftsPage} />
       <Route path="/admin/products/validation" component={AdminProductValidationPage} />
       <Route path="/admin/products/variants" component={AdminVariantsPage} />
       <Route path="/admin/finance" component={AdminFinancePage} />

@@ -18,6 +18,7 @@ import {
   priceHistory,
   settings,
   auditLog,
+  productDrafts,
   type User,
   type InsertUser,
   type Product,
@@ -175,6 +176,13 @@ export interface IStorage {
   // Audit Log operations
   createAuditLog(auditLog: InsertAuditLog): Promise<AuditLog>;
   getAuditLogs(filters?: { userId?: string; entityType?: string; entityId?: string }): Promise<AuditLog[]>;
+
+  // Product Draft operations
+  getProductDrafts(): Promise<any[]>;
+  getProductDraft(id: string): Promise<any | undefined>;
+  updateProductDraft(id: string, updates: any): Promise<any>;
+  publishProductDraft(id: string): Promise<any>;
+  deleteProductDraft(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -898,6 +906,64 @@ export class DatabaseStorage implements IStorage {
     }
     
     return await query.orderBy(desc(auditLog.createdAt));
+  }
+
+  // Product Draft operations
+  async getProductDrafts(): Promise<any[]> {
+    return await db.select().from(productDrafts).orderBy(desc(productDrafts.createdAt));
+  }
+
+  async getProductDraft(id: string): Promise<any | undefined> {
+    const [draft] = await db.select().from(productDrafts).where(eq(productDrafts.id, id));
+    return draft;
+  }
+
+  async updateProductDraft(id: string, updates: any): Promise<any> {
+    const [updatedDraft] = await db
+      .update(productDrafts)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(productDrafts.id, id))
+      .returning();
+    return updatedDraft;
+  }
+
+  async publishProductDraft(id: string): Promise<any> {
+    // Get the draft
+    const [draft] = await db.select().from(productDrafts).where(eq(productDrafts.id, id));
+    if (!draft) {
+      throw new Error('Product draft not found');
+    }
+
+    // Create the product
+    const productData = {
+      id: nanoid(),
+      name: draft.name,
+      description: draft.description || '',
+      price: draft.basePrice || 0,
+      category: draft.category || 'for-all',
+      images: draft.imageUrls || [],
+      tags: draft.tags || [],
+      stockQuantity: draft.stockQuantity || 0,
+      slug: draft.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+
+    const [product] = await db.insert(products).values(productData).returning();
+
+    // Update draft status
+    await db
+      .update(productDrafts)
+      .set({ status: 'published', updatedAt: new Date() })
+      .where(eq(productDrafts.id, id));
+
+    return product;
+  }
+
+  async deleteProductDraft(id: string): Promise<boolean> {
+    const result = await db.delete(productDrafts).where(eq(productDrafts.id, id));
+    return result.rowsAffected > 0;
   }
 }
 

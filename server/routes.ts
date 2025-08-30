@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { z } from "zod";
-import { insertProductSchema, insertFeaturedProductSchema, insertCollectionSchema, loginUserSchema, registerUserSchema, insertSupplierSchema, insertSupplierProductSchema, insertOrderSchema, insertReviewSchema, insertReviewRequestSchema, ORDER_STATUSES } from "@shared/schema";
+import { insertProductSchema, insertFeaturedProductSchema, insertCollectionSchema, loginUserSchema, registerUserSchema, insertSupplierSchema, insertSupplierProductSchema, insertOrderSchema, insertReviewSchema, insertReviewRequestSchema, ORDER_STATUSES, insertGoogleSheetsSchemaSchema, insertGoogleSheetsInventorySchema, insertProductDraftSchema } from "@shared/schema";
 import { calculatePricing, type PricingInput } from "@shared/pricing";
 import { paystackService } from "./paystack";
 import {
@@ -11,6 +11,8 @@ import {
   ObjectNotFoundError,
 } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
+import { inventoryService } from "./inventoryService";
+import { googleSheetsService } from "./googleSheetsService";
 
 // Authentication middleware
 function requireAuth(req: any, res: any, next: any) {
@@ -1371,6 +1373,221 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error searching for public object:', error);
       return res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
+  // Google Sheets Inventory Management Routes
+  
+  // Detect field mappings from sheet
+  app.post('/api/inventory/detect-mappings', requireAdmin, async (req, res) => {
+    try {
+      const { sheetUrl, worksheetName } = req.body;
+      
+      if (!sheetUrl || !worksheetName) {
+        return res.status(400).json({ error: 'Sheet URL and worksheet name are required' });
+      }
+
+      const result = await inventoryService.detectFieldMappings(sheetUrl, worksheetName);
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error detecting field mappings:', error);
+      res.status(500).json({ error: error.message || 'Failed to detect field mappings' });
+    }
+  });
+
+  // Setup new sheet schema
+  app.post('/api/inventory/setup-schema', requireAdmin, async (req, res) => {
+    try {
+      const result = insertGoogleSheetsSchemaSchema.safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).json({ errors: result.error.errors });
+      }
+
+      const schema = await inventoryService.setupSheetSchema(result.data);
+      res.json(schema);
+    } catch (error: any) {
+      console.error('Error setting up schema:', error);
+      res.status(500).json({ error: error.message || 'Failed to setup schema' });
+    }
+  });
+
+  // Get all schemas
+  app.get('/api/inventory/schemas', requireAdmin, async (req, res) => {
+    try {
+      const schemas = await inventoryService.getAllSchemas();
+      res.json(schemas);
+    } catch (error: any) {
+      console.error('Error fetching schemas:', error);
+      res.status(500).json({ error: 'Failed to fetch schemas' });
+    }
+  });
+
+  // Sync sheet to inventory
+  app.post('/api/inventory/sync/:schemaId', requireAdmin, async (req, res) => {
+    try {
+      const { schemaId } = req.params;
+      const result = await inventoryService.syncSheetToInventory(schemaId);
+      res.json(result);
+    } catch (error: any) {
+      console.error('Error syncing inventory:', error);
+      res.status(500).json({ error: error.message || 'Failed to sync inventory' });
+    }
+  });
+
+  // Get inventory items for a schema
+  app.get('/api/inventory/:schemaId/items', requireAdmin, async (req, res) => {
+    try {
+      const { schemaId } = req.params;
+      const limit = parseInt(req.query.limit as string) || 100;
+      const offset = parseInt(req.query.offset as string) || 0;
+      
+      const items = await inventoryService.getInventoryItems(schemaId, limit, offset);
+      res.json(items);
+    } catch (error: any) {
+      console.error('Error fetching inventory items:', error);
+      res.status(500).json({ error: 'Failed to fetch inventory items' });
+    }
+  });
+
+  // Update inventory item
+  app.put('/api/inventory/items/:itemId', requireAdmin, async (req, res) => {
+    try {
+      const { itemId } = req.params;
+      const updates = req.body;
+      
+      await inventoryService.updateInventoryItemManually(itemId, updates);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Error updating inventory item:', error);
+      res.status(500).json({ error: 'Failed to update inventory item' });
+    }
+  });
+
+  // Create product draft from inventory item
+  app.post('/api/inventory/items/:itemId/create-draft', requireAdmin, async (req, res) => {
+    try {
+      const { itemId } = req.params;
+      const draftId = await inventoryService.createProductDraft(itemId);
+      res.json({ draftId });
+    } catch (error: any) {
+      console.error('Error creating product draft:', error);
+      res.status(500).json({ error: error.message || 'Failed to create product draft' });
+    }
+  });
+
+  // Get sync history for a schema
+  app.get('/api/inventory/:schemaId/sync-history', requireAdmin, async (req, res) => {
+    try {
+      const { schemaId } = req.params;
+      const limit = parseInt(req.query.limit as string) || 10;
+      
+      const history = await inventoryService.getSyncHistory(schemaId, limit);
+      res.json(history);
+    } catch (error: any) {
+      console.error('Error fetching sync history:', error);
+      res.status(500).json({ error: 'Failed to fetch sync history' });
+    }
+  });
+
+  // Delete schema
+  app.delete('/api/inventory/schemas/:schemaId', requireAdmin, async (req, res) => {
+    try {
+      const { schemaId } = req.params;
+      await inventoryService.deleteSchema(schemaId);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Error deleting schema:', error);
+      res.status(500).json({ error: 'Failed to delete schema' });
+    }
+  });
+
+  // Validate Google Sheets URL
+  app.post('/api/inventory/validate-sheet', requireAdmin, async (req, res) => {
+    try {
+      const { sheetUrl } = req.body;
+      
+      if (!sheetUrl) {
+        return res.status(400).json({ error: 'Sheet URL is required' });
+      }
+
+      const isValid = await googleSheetsService.validateSheetAccess(sheetUrl);
+      const metadata = isValid ? await googleSheetsService.getSheetMetadata(sheetUrl) : null;
+      
+      res.json({ 
+        valid: isValid,
+        metadata
+      });
+    } catch (error: any) {
+      console.error('Error validating sheet:', error);
+      res.status(500).json({ error: error.message || 'Failed to validate sheet' });
+    }
+  });
+
+  // Product Drafts Management Routes
+
+  // Get all product drafts
+  app.get('/api/product-drafts', requireAdmin, async (req, res) => {
+    try {
+      const drafts = await storage.getProductDrafts();
+      res.json(drafts);
+    } catch (error: any) {
+      console.error('Error fetching product drafts:', error);
+      res.status(500).json({ error: 'Failed to fetch product drafts' });
+    }
+  });
+
+  // Get specific product draft
+  app.get('/api/product-drafts/:draftId', requireAdmin, async (req, res) => {
+    try {
+      const { draftId } = req.params;
+      const draft = await storage.getProductDraft(draftId);
+      
+      if (!draft) {
+        return res.status(404).json({ error: 'Product draft not found' });
+      }
+      
+      res.json(draft);
+    } catch (error: any) {
+      console.error('Error fetching product draft:', error);
+      res.status(500).json({ error: 'Failed to fetch product draft' });
+    }
+  });
+
+  // Update product draft
+  app.put('/api/product-drafts/:draftId', requireAdmin, async (req, res) => {
+    try {
+      const { draftId } = req.params;
+      const updates = req.body;
+
+      const updatedDraft = await storage.updateProductDraft(draftId, updates);
+      res.json(updatedDraft);
+    } catch (error: any) {
+      console.error('Error updating product draft:', error);
+      res.status(500).json({ error: 'Failed to update product draft' });
+    }
+  });
+
+  // Publish product draft
+  app.post('/api/product-drafts/:draftId/publish', requireAdmin, async (req, res) => {
+    try {
+      const { draftId } = req.params;
+      const product = await storage.publishProductDraft(draftId);
+      res.json(product);
+    } catch (error: any) {
+      console.error('Error publishing product draft:', error);
+      res.status(500).json({ error: error.message || 'Failed to publish product draft' });
+    }
+  });
+
+  // Delete product draft
+  app.delete('/api/product-drafts/:draftId', requireAdmin, async (req, res) => {
+    try {
+      const { draftId } = req.params;
+      await storage.deleteProductDraft(draftId);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Error deleting product draft:', error);
+      res.status(500).json({ error: 'Failed to delete product draft' });
     }
   });
 

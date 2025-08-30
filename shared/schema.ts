@@ -332,6 +332,121 @@ export const supplierProducts = pgTable("supplier_products", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Google Sheets Schema mapping for dynamic inventory
+export const googleSheetsSchemas = pgTable("google_sheets_schemas", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  sheetUrl: varchar("sheet_url", { length: 500 }).notNull(),
+  sheetId: varchar("sheet_id", { length: 100 }).notNull(),
+  worksheetName: varchar("worksheet_name", { length: 255 }).notNull(),
+  fieldMappings: jsonb("field_mappings").notNull(), // { sheetHeader: internalField }
+  headerRow: integer("header_row").default(1),
+  dataStartRow: integer("data_start_row").default(2),
+  isActive: boolean("is_active").default(true),
+  lastSyncAt: timestamp("last_sync_at"),
+  syncStatus: varchar("sync_status").default("pending"), // pending, syncing, completed, error
+  syncMessage: text("sync_message"),
+  autoSync: boolean("auto_sync").default(false),
+  syncFrequency: varchar("sync_frequency").default("manual"), // manual, hourly, daily, weekly
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Dynamic inventory from Google Sheets
+export const googleSheetsInventory = pgTable("google_sheets_inventory", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schemaId: uuid("schema_id").references(() => googleSheetsSchemas.id, { onDelete: "cascade" }).notNull(),
+  sheetRowNumber: integer("sheet_row_number").notNull(),
+  
+  // Core mapped fields
+  title: varchar("title", { length: 255 }),
+  description: text("description"),
+  category: varchar("category", { length: 100 }),
+  supplierInfo: varchar("supplier_info", { length: 255 }),
+  baseCost: decimal("base_cost", { precision: 10, scale: 2 }),
+  currency: varchar("currency", { length: 3 }).default("USD"),
+  sizes: text("sizes").array(), // ["S", "M", "L", "XL"]
+  colors: text("colors").array(), // ["Red", "Blue", "Green"]
+  images: text("images").array(), // Array of image URLs
+  tags: text("tags").array(), // ["premium", "trending"]
+  
+  // Auto-generated SKU with edit capability
+  generatedSku: varchar("generated_sku", { length: 100 }),
+  customSku: varchar("custom_sku", { length: 100 }),
+  finalSku: varchar("final_sku", { length: 100 }).unique(), // computed: customSku || generatedSku
+  
+  // Dynamic extra fields from sheet (unmapped columns)
+  extraFields: jsonb("extra_fields"), // Store any unmapped columns
+  
+  // Product draft status
+  hasDraft: boolean("has_draft").default(false),
+  draftProductId: uuid("draft_product_id").references(() => products.id),
+  isPublished: boolean("is_published").default(false),
+  publishedProductId: uuid("published_product_id").references(() => products.id),
+  
+  // Sync tracking
+  lastSyncedAt: timestamp("last_synced_at").defaultNow(),
+  isDeleted: boolean("is_deleted").default(false),
+  changeVersion: integer("change_version").default(1),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Inventory sync log for tracking changes
+export const inventorySyncLog = pgTable("inventory_sync_log", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  schemaId: uuid("schema_id").references(() => googleSheetsSchemas.id, { onDelete: "cascade" }).notNull(),
+  syncType: varchar("sync_type").notNull(), // sheet_to_inventory, inventory_to_sheet, full_sync
+  itemsProcessed: integer("items_processed").default(0),
+  itemsCreated: integer("items_created").default(0),
+  itemsUpdated: integer("items_updated").default(0),
+  itemsDeleted: integer("items_deleted").default(0),
+  errors: jsonb("errors"), // Array of error objects
+  duration: integer("duration"), // milliseconds
+  status: varchar("status").default("pending"), // pending, running, completed, failed
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  triggeredBy: varchar("triggered_by"), // manual, scheduled, webhook
+  changes: jsonb("changes"), // Detailed change log
+});
+
+// Product drafts created from inventory
+export const productDrafts = pgTable("product_drafts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  inventoryItemId: uuid("inventory_item_id").references(() => googleSheetsInventory.id, { onDelete: "cascade" }).notNull(),
+  
+  // Editable product fields
+  name: varchar("name", { length: 255 }).notNull(),
+  slug: varchar("slug", { length: 255 }),
+  description: text("description"),
+  shortDescription: text("short_description"),
+  category: varchar("category", { length: 100 }),
+  collectionId: uuid("collection_id").references(() => collections.id),
+  
+  // Pricing and variants
+  basePrice: decimal("base_price", { precision: 10, scale: 2 }),
+  compareAtPrice: decimal("compare_at_price", { precision: 10, scale: 2 }),
+  variants: jsonb("variants"), // Array of {sku, size, color, price, stock}
+  
+  // Media and presentation
+  imageUrls: text("image_urls").array(),
+  tags: text("tags").array(),
+  
+  // Inventory settings
+  stockQuantity: integer("stock_quantity").default(0),
+  trackInventory: boolean("track_inventory").default(true),
+  
+  // Draft status
+  status: varchar("status").default("draft"), // draft, ready_to_publish, published
+  publishedProductId: uuid("published_product_id").references(() => products.id),
+  publishedAt: timestamp("published_at"),
+  
+  // Tracking
+  lastEditedBy: varchar("last_edited_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 
 // Price History for tracking price changes
 export const priceHistory = pgTable("price_history", {
@@ -561,6 +676,52 @@ export const auditLogRelations = relations(auditLog, ({ one }) => ({
   }),
 }));
 
+export const googleSheetsSchemasRelations = relations(googleSheetsSchemas, ({ many }) => ({
+  inventoryItems: many(googleSheetsInventory),
+  syncLogs: many(inventorySyncLog),
+}));
+
+export const googleSheetsInventoryRelations = relations(googleSheetsInventory, ({ one }) => ({
+  schema: one(googleSheetsSchemas, {
+    fields: [googleSheetsInventory.schemaId],
+    references: [googleSheetsSchemas.id],
+  }),
+  draftProduct: one(products, {
+    fields: [googleSheetsInventory.draftProductId],
+    references: [products.id],
+  }),
+  publishedProduct: one(products, {
+    fields: [googleSheetsInventory.publishedProductId],
+    references: [products.id],
+  }),
+}));
+
+export const inventorySyncLogRelations = relations(inventorySyncLog, ({ one }) => ({
+  schema: one(googleSheetsSchemas, {
+    fields: [inventorySyncLog.schemaId],
+    references: [googleSheetsSchemas.id],
+  }),
+}));
+
+export const productDraftsRelations = relations(productDrafts, ({ one }) => ({
+  inventoryItem: one(googleSheetsInventory, {
+    fields: [productDrafts.inventoryItemId],
+    references: [googleSheetsInventory.id],
+  }),
+  collection: one(collections, {
+    fields: [productDrafts.collectionId],
+    references: [collections.id],
+  }),
+  publishedProduct: one(products, {
+    fields: [productDrafts.publishedProductId],
+    references: [products.id],
+  }),
+  lastEditedByUser: one(users, {
+    fields: [productDrafts.lastEditedBy],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -667,6 +828,29 @@ export const insertAuditLogSchema = createInsertSchema(auditLog).omit({
   createdAt: true,
 });
 
+export const insertGoogleSheetsSchemaSchema = createInsertSchema(googleSheetsSchemas).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertGoogleSheetsInventorySchema = createInsertSchema(googleSheetsInventory).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertInventorySyncLogSchema = createInsertSchema(inventorySyncLog).omit({
+  id: true,
+  startedAt: true,
+});
+
+export const insertProductDraftSchema = createInsertSchema(productDrafts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -704,6 +888,16 @@ export type Settings = typeof settings.$inferSelect;
 export type InsertSettings = z.infer<typeof insertSettingsSchema>;
 export type AuditLog = typeof auditLog.$inferSelect;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+
+// Google Sheets Inventory types
+export type GoogleSheetsSchema = typeof googleSheetsSchemas.$inferSelect;
+export type InsertGoogleSheetsSchema = z.infer<typeof insertGoogleSheetsSchemaSchema>;
+export type GoogleSheetsInventory = typeof googleSheetsInventory.$inferSelect;
+export type InsertGoogleSheetsInventory = z.infer<typeof insertGoogleSheetsInventorySchema>;
+export type InventorySyncLog = typeof inventorySyncLog.$inferSelect;
+export type InsertInventorySyncLog = z.infer<typeof insertInventorySyncLogSchema>;
+export type ProductDraft = typeof productDrafts.$inferSelect;
+export type InsertProductDraft = z.infer<typeof insertProductDraftSchema>;
 
 // New order management types
 export type OrderStatusHistory = typeof orderStatusHistory.$inferSelect;
@@ -756,16 +950,21 @@ export const REVIEW_REQUEST_STATUSES = {
 
 export type ReviewRequestStatus = typeof REVIEW_REQUEST_STATUSES[keyof typeof REVIEW_REQUEST_STATUSES];
 
-// Type exports
-export type User = typeof users.$inferSelect;
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type Collection = typeof collections.$inferSelect;
-export type InsertCollection = z.infer<typeof insertCollectionSchema>;
-export type Product = typeof products.$inferSelect;
-export type InsertProduct = z.infer<typeof insertProductSchema>;
-export type Order = typeof orders.$inferSelect;
-export type InsertOrder = z.infer<typeof insertOrderSchema>;
-export type Review = typeof reviews.$inferSelect;
-export type InsertReview = z.infer<typeof insertReviewSchema>;
-export type ReviewRequest = typeof reviewRequests.$inferSelect;
-export type InsertReviewRequest = z.infer<typeof insertReviewRequestSchema>;
+// Inventory sync status constants
+export const SYNC_STATUSES = {
+  PENDING: "pending",
+  SYNCING: "syncing", 
+  COMPLETED: "completed",
+  ERROR: "error"
+} as const;
+
+export type SyncStatus = typeof SYNC_STATUSES[keyof typeof SYNC_STATUSES];
+
+export const SYNC_FREQUENCIES = {
+  MANUAL: "manual",
+  HOURLY: "hourly",
+  DAILY: "daily",
+  WEEKLY: "weekly"
+} as const;
+
+export type SyncFrequency = typeof SYNC_FREQUENCIES[keyof typeof SYNC_FREQUENCIES];
