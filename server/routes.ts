@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { z } from "zod";
-import { insertProductSchema, insertUserSchema, insertSupplierSchema, insertOrderSchema } from "@shared/schema";
+import { insertProductSchema, insertUserSchema, insertSupplierSchema, insertOrderSchema, insertCollectionSchema } from "@shared/schema";
 import { paystackService } from "./paystack";
 import { productWorkflowService } from "./productWorkflow";
 import { costingEngineService } from "./costingEngine";

@@ -71,8 +71,7 @@ export default function AuthPage() {
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginUser) => {
-      const res = await apiRequest("POST", "/api/login", credentials);
-      return await res.json();
+      return await apiRequest("/api/login", "POST", credentials);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
@@ -94,8 +93,7 @@ export default function AuthPage() {
   const registerMutation = useMutation({
     mutationFn: async (userData: RegisterUser) => {
       const { confirmPassword, ...data } = userData;
-      const res = await apiRequest("POST", "/api/register", data);
-      return await res.json();
+      return await apiRequest("/api/register", "POST", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
