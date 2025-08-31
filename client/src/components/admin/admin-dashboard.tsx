@@ -21,6 +21,7 @@ import {
 import { formatPrice, formatPercentage } from "@shared/pricing";
 import { OrderManagement } from "./order-management";
 import { ProcurementManagement } from "./procurement-management";
+import { CatalogManagement } from "./catalog-management";
 
 interface AdminStats {
   revenue: string;
@@ -134,8 +135,8 @@ export function AdminDashboard() {
         <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
+          <TabsTrigger value="catalog">Catalog</TabsTrigger>
           <TabsTrigger value="inventory">Inventory</TabsTrigger>
-          <TabsTrigger value="products">Products</TabsTrigger>
           <TabsTrigger value="procurement">Procurement</TabsTrigger>
           <TabsTrigger value="finance">Finance</TabsTrigger>
           <TabsTrigger value="payments">Payments</TabsTrigger>
@@ -365,62 +366,8 @@ export function AdminDashboard() {
           </div>
         </TabsContent>
         
-        <TabsContent value="products" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Product Validation & Publishing</CardTitle>
-                <CardDescription>Validate product information and manage publishing workflow</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span>Draft Products</span>
-                    <Badge variant="secondary">
-                      {productsLoading ? "..." : allProducts.filter((p: any) => p.status === "draft").length}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Ready for Publishing</span>
-                    <Badge className="bg-blue-100 text-blue-800">
-                      {productsLoading ? "..." : allProducts.filter((p: any) => p.status === "ready").length}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Published Products</span>
-                    <Badge className="bg-green-100 text-green-800">
-                      {productsLoading ? "..." : allProducts.filter((p: any) => p.status === "published").length}
-                    </Badge>
-                  </div>
-                  <Button className="w-full" asChild>
-                    <a href="/admin/products/validation">Manage Products</a>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Variant Builder</CardTitle>
-                <CardDescription>Create products with multiple variants (sizes, colors, etc.)</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="text-center py-4">
-                    <div className="grid grid-cols-3 gap-2 mb-4">
-                      <div className="w-6 h-6 bg-red-500 rounded-full mx-auto"></div>
-                      <div className="w-6 h-6 bg-blue-500 rounded-full mx-auto"></div>
-                      <div className="w-6 h-6 bg-green-500 rounded-full mx-auto"></div>
-                    </div>
-                    <p className="text-sm text-muted-foreground">Create products with color, size, and material variants</p>
-                  </div>
-                  <Button className="w-full" asChild>
-                    <a href="/admin/products/variants">Build Variants</a>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+        <TabsContent value="catalog" className="space-y-6">
+          <CatalogManagement />
         </TabsContent>
         
         <TabsContent value="finance" className="space-y-6">
@@ -444,92 +391,6 @@ export function AdminDashboard() {
           </div>
         </TabsContent>
         
-        <TabsContent value="products" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Quick Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Package className="w-5 h-5" />
-                  Quick Actions
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button asChild className="w-full" data-testid="button-add-product">
-                  <a href="/admin/add-from-inventory">Add from Inventory</a>
-                </Button>
-                <Button variant="outline" asChild className="w-full" data-testid="button-manage-drafts">
-                  <a href="/admin/products?status=draft">Manage Draft Products</a>
-                </Button>
-                <Button variant="outline" asChild className="w-full" data-testid="button-published-products">
-                  <a href="/admin/products?status=published">Published Products</a>
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Product Stats */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Product Statistics</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Total Products</span>
-                    <span className="font-medium">{allProducts.length}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Published</span>
-                    <span className="font-medium text-green-600">
-                      {allProducts.filter((p: any) => p.status === 'published').length}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Drafts</span>
-                    <span className="font-medium text-yellow-600">
-                      {allProducts.filter((p: any) => p.status === 'draft').length}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Low Stock</span>
-                    <span className="font-medium text-red-600">
-                      {allProducts.filter((p: any) => p.stockQuantity < 5).length}
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Recent Products */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Products</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {allProducts.slice(0, 3).map((product: any) => (
-                    <div key={product.id} className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-muted rounded-lg flex items-center justify-center">
-                        <Package className="w-5 h-5 text-muted-foreground" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{product.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {product.status === 'published' ? 'Published' : 'Draft'}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                  {allProducts.length === 0 && (
-                    <p className="text-sm text-muted-foreground text-center py-4">
-                      No products yet. Create your first product!
-                    </p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
         
         <TabsContent value="procurement" className="space-y-6">
           <ProcurementManagement />

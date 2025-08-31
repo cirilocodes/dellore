@@ -1,0 +1,26 @@
+Implement a unified Admin back office that automates Catalog → Inventory → Procurement → Orders/Payments → Finance for an order-first fashion brand (no external spreadsheets).
+
+Requirements:
+- Create the Prisma schema exactly per this model (names can be camel/snake but keep fields): Product, Variant, Collection, ProductCollection, Supplier, SupplierItem, InventoryMap, StockPolicy, CostSheet, Order, OrderItem, Payment, ProcurementOrder, ProcurementItem, LedgerEntry, AuditLog, Settings.
+- Build a Product workflow: draft → ready (validation) → published. Generate SKUs for variants but keep them editable (enforce uniqueness per product). Attach SupplierItem via InventoryMap (preferred source per variant).
+- Build a Costing engine: compute landed cost and suggested price (margin/multiplier/fixed) with rounding rules and store in CostSheet.computed. Add approval when price change >10% since last publish.
+- On payment webhook verification (Paystack/Flutterwave), set Order.status='paid' and emit an `order.paid` job that:
+  * Groups items by supplier via InventoryMap.preferred,
+  * Creates ProcurementOrder/ProcurementItem with expected dates using Supplier.leadTimeDays,
+  * Sets Order.status='procuring',
+  * Writes Ledger entries for sale and payment fee,
+  * Emails customer receipt and generates supplier PO PDF/CSV for email.
+- Add Admin screens:
+  * Catalog: Product/Variant CRUD, media, SEO, collections; publish with validation and approvals.
+  * Inventory: Supplier & SupplierItem CRUD, map variants to sources (InventoryMap), StockPolicy (infinite/managed), CostSheet editor with recompute, margin heatmap.
+  * Orders: list, timeline, refund action (updates Ledger).
+  * Procurement: kanban/list by status; PO PDF download and email.
+  * Finance: ledger table, KPIs (GMV, Net after fees, avg margin %, procurement spend, refund rate), month-end CSV export.
+  * Settings: fx/margins/rounding/payment keys/shipping rules; AuditLog viewer.
+- Make all money-impacting mutations write to AuditLog.
+- Provide Playwright/Vitest tests for: costing math, order.paid → PO generation, ledger entries, publish validation.
+
+Acceptance:
+- I can create a product, variants with editable SKUs, attach supplier sources, compute costs, mark ready, and publish.
+- Paying a test order triggers POs grouped by supplier, ledger entries, emails, and status changes to procuring → shipped → delivered.
+- Finance dashboard numbers reconcile to Ledger entries.

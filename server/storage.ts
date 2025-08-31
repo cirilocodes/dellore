@@ -1,34 +1,63 @@
 import {
   users,
   products,
+  variants,
   collections,
-  featuredProducts,
+  productCollections,
+  suppliers,
+  supplierItems,
+  inventoryMaps,
+  stockPolicies,
+  costSheets,
   orders,
   orderItems,
-  orderStatusHistory,
+  payments,
+  procurementOrders,
+  procurementItems,
+  ledgerEntries,
+  auditLogs,
+  settings,
   carts,
   cartItems,
   wishlists,
   reviews,
   reviewRequests,
-  suppliers,
-  supplierProducts,
-  procurementOrders,
-  procurementOrderItems,
-  priceHistory,
-  settings,
-  auditLog,
-  productDrafts,
   type User,
   type InsertUser,
   type Product,
   type InsertProduct,
+  type Variant,
+  type InsertVariant,
   type Collection,
   type InsertCollection,
-  type FeaturedProduct,
-  type InsertFeaturedProduct,
+  type ProductCollection,
+  type InsertProductCollection,
+  type Supplier,
+  type InsertSupplier,
+  type SupplierItem,
+  type InsertSupplierItem,
+  type InventoryMap,
+  type InsertInventoryMap,
+  type StockPolicy,
+  type InsertStockPolicy,
+  type CostSheet,
+  type InsertCostSheet,
   type Order,
   type InsertOrder,
+  type OrderItem,
+  type InsertOrderItem,
+  type Payment,
+  type InsertPayment,
+  type ProcurementOrder,
+  type InsertProcurementOrder,
+  type ProcurementItem,
+  type InsertProcurementItem,
+  type LedgerEntry,
+  type InsertLedgerEntry,
+  type AuditLog,
+  type InsertAuditLog,
+  type Setting,
+  type InsertSetting,
   type Cart,
   type InsertCart,
   type CartItem,
@@ -39,20 +68,6 @@ import {
   type InsertReview,
   type ReviewRequest,
   type InsertReviewRequest,
-  type Supplier,
-  type InsertSupplier,
-  type SupplierProduct,
-  type InsertSupplierProduct,
-  type ProcurementOrder,
-  type InsertProcurementOrder,
-  type ProcurementOrderItem,
-  type InsertProcurementOrderItem,
-  type PriceHistory,
-  type InsertPriceHistory,
-  type Settings,
-  type InsertSettings,
-  type AuditLog,
-  type InsertAuditLog,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql, count } from "drizzle-orm";
@@ -62,908 +77,607 @@ export interface IStorage {
   // User operations
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
-  getUsers(): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
-  upsertUser(user: InsertUser): Promise<User>;
+  updateUser(id: string, user: Partial<InsertUser>): Promise<User>;
 
   // Product operations
-  getProducts(): Promise<Product[]>;
+  getProducts(options?: {
+    collectionId?: string;
+    featured?: boolean;
+    limit?: number;
+    offset?: number;
+  }): Promise<Product[]>;
   getProduct(id: string): Promise<Product | undefined>;
-  getProductBySlug(slug: string): Promise<Product | undefined>;
   createProduct(product: InsertProduct): Promise<Product>;
-  updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product | undefined>;
-  deleteProduct(id: string): Promise<boolean>;
+  updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product>;
+  updateProductStatus(id: string, status: string): Promise<Product>;
+
+  // Variant operations
+  getVariants(productId: string): Promise<Variant[]>;
+  getVariant(id: string): Promise<Variant | undefined>;
+  createVariant(variant: InsertVariant): Promise<Variant>;
+  updateVariant(id: string, variant: Partial<InsertVariant>): Promise<Variant>;
 
   // Collection operations
   getCollections(): Promise<Collection[]>;
   getCollection(id: string): Promise<Collection | undefined>;
-  getCollectionBySlug(slug: string): Promise<Collection | undefined>;
   createCollection(collection: InsertCollection): Promise<Collection>;
-  updateCollection(id: string, collection: Partial<InsertCollection>): Promise<Collection | undefined>;
-
-  // Featured products operations
-  getFeaturedProducts(): Promise<(FeaturedProduct & { product: Product })[]>;
-  addFeaturedProduct(featuredProduct: InsertFeaturedProduct): Promise<FeaturedProduct>;
-  removeFeaturedProduct(productId: string): Promise<boolean>;
-  updateFeaturedProductOrder(id: string, sortOrder: number): Promise<boolean>;
-
-  // Cart operations
-  getCart(userId?: string, sessionId?: string): Promise<(Cart & { items: (CartItem & { product: Product })[] }) | undefined>;
-  createCart(cart: InsertCart): Promise<Cart>;
-  addCartItem(cartItem: InsertCartItem): Promise<CartItem>;
-  updateCartItem(id: string, quantity: number): Promise<CartItem | undefined>;
-  removeCartItem(id: string): Promise<boolean>;
-  clearCart(cartId: string): Promise<boolean>;
-
-  // Order operations
-  getOrders(): Promise<Order[]>;
-  getOrder(id: string): Promise<Order | undefined>;
-  getOrderByNumber(orderNumber: string): Promise<Order | undefined>;
-  getOrderByPaymentReference(paymentReference: string): Promise<Order | undefined>;
-  getUserOrders(userId: string): Promise<Order[]>;
-  createOrder(order: InsertOrder): Promise<Order>;
-  updateOrder(id: string, order: Partial<InsertOrder>): Promise<Order | undefined>;
-  getOrdersWithDetails(): Promise<any[]>;
-  updateOrderStatus(orderId: string, updates: {
-    status: string;
-    notes?: string;
-    trackingNumber?: string;
-    kartghTrackingNumber?: string;
-  }): Promise<boolean>;
-
-  // Wishlist operations
-  getUserWishlist(userId: string): Promise<(Wishlist & { product: Product })[]>;
-  addToWishlist(wishlist: InsertWishlist): Promise<Wishlist>;
-  removeFromWishlist(userId: string, productId: string): Promise<boolean>;
-
-  // Review operations
-  getProductReviews(productId: string): Promise<Review[]>;
-  createReview(review: InsertReview): Promise<Review>;
-  approveReview(id: string): Promise<Review | undefined>;
-  getOrderReviews(orderId: string): Promise<Review[]>;
-
-  // Review request operations
-  createReviewRequest(reviewRequest: InsertReviewRequest): Promise<ReviewRequest>;
-  getReviewRequest(orderId: string): Promise<ReviewRequest | undefined>;
-  updateReviewRequestStatus(id: string, status: string, metadata?: Record<string, any>): Promise<ReviewRequest | undefined>;
-  getPendingReviewRequests(): Promise<ReviewRequest[]>;
-  getExpiredReviewRequests(): Promise<ReviewRequest[]>;
-
-  // Admin stats
-  getAdminStats(): Promise<{
-    revenue: string;
-    orders: number;
-    products: number;
-    customers: number;
-  }>;
+  updateCollection(id: string, collection: Partial<InsertCollection>): Promise<Collection>;
 
   // Supplier operations
   getSuppliers(): Promise<Supplier[]>;
   getSupplier(id: string): Promise<Supplier | undefined>;
   createSupplier(supplier: InsertSupplier): Promise<Supplier>;
-  updateSupplier(id: string, supplier: Partial<InsertSupplier>): Promise<Supplier | undefined>;
-  deleteSupplier(id: string): Promise<boolean>;
+  updateSupplier(id: string, supplier: Partial<InsertSupplier>): Promise<Supplier>;
 
-  // Supplier Product operations
-  getSupplierProducts(supplierId?: string): Promise<(SupplierProduct & { supplier: Supplier })[]>;
-  getSupplierProduct(id: string): Promise<SupplierProduct | undefined>;
-  createSupplierProduct(supplierProduct: InsertSupplierProduct): Promise<SupplierProduct>;
-  updateSupplierProduct(id: string, supplierProduct: Partial<InsertSupplierProduct>): Promise<SupplierProduct | undefined>;
-  deleteSupplierProduct(id: string): Promise<boolean>;
+  // Supplier item operations
+  getSupplierItems(supplierId?: string): Promise<SupplierItem[]>;
+  getSupplierItem(id: string): Promise<SupplierItem | undefined>;
+  createSupplierItem(item: InsertSupplierItem): Promise<SupplierItem>;
+  updateSupplierItem(id: string, item: Partial<InsertSupplierItem>): Promise<SupplierItem>;
 
-  // Inventory operations
-  getInventoryItems(viewMode?: string, filters?: Record<string, string>): Promise<Product[]>;
-  bulkUpdateProducts(updates: { id: string; updates: Partial<InsertProduct> }[]): Promise<boolean>;
-  recomputeProductPricing(productIds: string[]): Promise<boolean>;
+  // Inventory mapping operations
+  getInventoryMaps(variantId?: string): Promise<InventoryMap[]>;
+  createInventoryMap(map: InsertInventoryMap): Promise<InventoryMap>;
+  updateInventoryMap(id: string, map: Partial<InsertInventoryMap>): Promise<InventoryMap>;
+
+  // Cost sheet operations
+  getCostSheet(variantId: string): Promise<CostSheet | undefined>;
+  createCostSheet(costSheet: InsertCostSheet): Promise<CostSheet>;
+  updateCostSheet(id: string, costSheet: Partial<InsertCostSheet>): Promise<CostSheet>;
+
+  // Order operations
+  getUserOrders(userId: string): Promise<Order[]>;
+  getOrder(id: string): Promise<Order | undefined>;
+  createOrder(order: InsertOrder): Promise<Order>;
+  updateOrder(id: string, order: Partial<InsertOrder>): Promise<Order>;
+  updateOrderStatus(id: string, status: string): Promise<Order>;
+
+  // Order item operations
+  getOrderItems(orderId: string): Promise<OrderItem[]>;
+  createOrderItem(item: InsertOrderItem): Promise<OrderItem>;
+
+  // Payment operations
+  getPayments(orderId: string): Promise<Payment[]>;
+  createPayment(payment: InsertPayment): Promise<Payment>;
+  updatePayment(id: string, payment: Partial<InsertPayment>): Promise<Payment>;
 
   // Procurement operations
-  getProcurementOrders(): Promise<(ProcurementOrder & { supplier: Supplier; items: ProcurementOrderItem[] })[]>;
-  getProcurementOrder(id: string): Promise<(ProcurementOrder & { supplier: Supplier; items: ProcurementOrderItem[] }) | undefined>;
+  getProcurementOrders(): Promise<ProcurementOrder[]>;
+  getProcurementOrder(id: string): Promise<ProcurementOrder | undefined>;
   createProcurementOrder(order: InsertProcurementOrder): Promise<ProcurementOrder>;
-  updateProcurementOrder(id: string, order: Partial<InsertProcurementOrder>): Promise<ProcurementOrder | undefined>;
-  addProcurementOrderItems(items: InsertProcurementOrderItem[]): Promise<ProcurementOrderItem[]>;
+  updateProcurementOrder(id: string, order: Partial<InsertProcurementOrder>): Promise<ProcurementOrder>;
 
-  // Price History operations
-  getPriceHistory(productId: string): Promise<PriceHistory[]>;
-  createPriceHistory(priceHistory: InsertPriceHistory): Promise<PriceHistory>;
-  approvePriceChange(id: string, approvedBy: string): Promise<PriceHistory | undefined>;
+  // Ledger operations
+  getLedgerEntries(options?: {
+    orderId?: string;
+    category?: string;
+    limit?: number;
+  }): Promise<LedgerEntry[]>;
+  createLedgerEntry(entry: InsertLedgerEntry): Promise<LedgerEntry>;
+
+  // Cart operations
+  getCart(userId?: string, sessionId?: string): Promise<{ items: any[] } | undefined>;
+  addToCart(userId: string | undefined, sessionId: string, variantId: string, variantId2: string | undefined, quantity: number): Promise<void>;
+
+  // Wishlist operations
+  getWishlist(userId: string): Promise<any[]>;
+  addToWishlist(userId: string, productId: string): Promise<void>;
+
+  // Admin operations
+  getAdminStats(): Promise<any>;
+  getFeaturedProducts(): Promise<any[]>;
+
+  // Audit operations
+  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
 
   // Settings operations
-  getSettings(category?: string): Promise<Settings[]>;
-  getSetting(key: string): Promise<Settings | undefined>;
-  updateSetting(key: string, value: string, updatedBy: string): Promise<Settings>;
-
-  // Audit Log operations
-  createAuditLog(auditLog: InsertAuditLog): Promise<AuditLog>;
-  getAuditLogs(filters?: { userId?: string; entityType?: string; entityId?: string }): Promise<AuditLog[]>;
-
-  // Product Draft operations
-  getProductDrafts(): Promise<any[]>;
-  getProductDraft(id: string): Promise<any | undefined>;
-  updateProductDraft(id: string, updates: any): Promise<any>;
-  publishProductDraft(id: string): Promise<any>;
-  deleteProductDraft(id: string): Promise<boolean>;
+  getSettings(): Promise<Setting[]>;
+  getSetting(key: string): Promise<Setting | undefined>;
+  updateSetting(key: string, value: string): Promise<Setting>;
 }
 
 export class DatabaseStorage implements IStorage {
-  // User operations
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
+    return user || undefined;
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
-    return user;
+    return user || undefined;
   }
 
-  async createUser(userData: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(userData).returning();
-    return user;
-  }
-
-  async getUsers(): Promise<User[]> {
-    return await db.select().from(users).orderBy(users.createdAt);
-  }
-
-  async upsertUser(userData: InsertUser): Promise<User> {
+  async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db
       .insert(users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
-      })
+      .values(insertUser)
       .returning();
     return user;
   }
 
-  // Product operations
-  async getProducts(): Promise<Product[]> {
-    return await db.select().from(products).where(eq(products.isActive, true)).orderBy(desc(products.createdAt));
+  async updateUser(id: string, updates: Partial<InsertUser>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async getProducts(options: {
+    collectionId?: string;
+    featured?: boolean;
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<Product[]> {
+    let query = db.select().from(products);
+    
+    if (options.collectionId) {
+      // Join with productCollections to filter by collection
+      query = query.leftJoin(productCollections, eq(products.id, productCollections.productId))
+        .where(eq(productCollections.collectionId, options.collectionId));
+    }
+
+    if (options.limit) {
+      query = query.limit(options.limit);
+    }
+
+    if (options.offset) {
+      query = query.offset(options.offset);
+    }
+
+    const result = await query;
+    return result.map(row => row.products || row);
   }
 
   async getProduct(id: string): Promise<Product | undefined> {
     const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product || undefined;
+  }
+
+  async createProduct(insertProduct: InsertProduct): Promise<Product> {
+    const [product] = await db
+      .insert(products)
+      .values(insertProduct)
+      .returning();
     return product;
   }
 
-  async getProductBySlug(slug: string): Promise<Product | undefined> {
-    const [product] = await db.select().from(products).where(eq(products.slug, slug));
-    return product;
-  }
-
-  async createProduct(product: InsertProduct): Promise<Product> {
-    const [newProduct] = await db.insert(products).values(product).returning();
-    return newProduct;
-  }
-
-  async updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product | undefined> {
-    const [updatedProduct] = await db
+  async updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product> {
+    const [product] = await db
       .update(products)
-      .set({ ...product, updatedAt: new Date() })
+      .set({ ...updates, updatedAt: new Date() })
       .where(eq(products.id, id))
       .returning();
-    return updatedProduct;
+    return product;
   }
 
-  async deleteProduct(id: string): Promise<boolean> {
-    const result = await db.delete(products).where(eq(products.id, id));
-    return (result.rowCount ?? 0) > 0;
+  async updateProductStatus(id: string, status: string): Promise<Product> {
+    const [product] = await db
+      .update(products)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(products.id, id))
+      .returning();
+    return product;
   }
 
-  // Collection operations
+  async getVariants(productId: string): Promise<Variant[]> {
+    return await db.select().from(variants).where(eq(variants.productId, productId));
+  }
+
+  async getVariant(id: string): Promise<Variant | undefined> {
+    const [variant] = await db.select().from(variants).where(eq(variants.id, id));
+    return variant || undefined;
+  }
+
+  async createVariant(insertVariant: InsertVariant): Promise<Variant> {
+    const [variant] = await db
+      .insert(variants)
+      .values(insertVariant)
+      .returning();
+    return variant;
+  }
+
+  async updateVariant(id: string, updates: Partial<InsertVariant>): Promise<Variant> {
+    const [variant] = await db
+      .update(variants)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(variants.id, id))
+      .returning();
+    return variant;
+  }
+
   async getCollections(): Promise<Collection[]> {
-    return await db.select().from(collections).where(eq(collections.isActive, true)).orderBy(collections.sortOrder);
+    return await db.select().from(collections).orderBy(collections.sortOrder);
   }
 
   async getCollection(id: string): Promise<Collection | undefined> {
     const [collection] = await db.select().from(collections).where(eq(collections.id, id));
+    return collection || undefined;
+  }
+
+  async createCollection(insertCollection: InsertCollection): Promise<Collection> {
+    const [collection] = await db
+      .insert(collections)
+      .values(insertCollection)
+      .returning();
     return collection;
   }
 
-  async getCollectionBySlug(slug: string): Promise<Collection | undefined> {
-    const [collection] = await db.select().from(collections).where(eq(collections.slug, slug));
-    return collection;
-  }
-
-  async createCollection(collection: InsertCollection): Promise<Collection> {
-    const [newCollection] = await db.insert(collections).values(collection).returning();
-    return newCollection;
-  }
-
-  async updateCollection(id: string, collection: Partial<InsertCollection>): Promise<Collection | undefined> {
-    const [updatedCollection] = await db
+  async updateCollection(id: string, updates: Partial<InsertCollection>): Promise<Collection> {
+    const [collection] = await db
       .update(collections)
-      .set({ ...collection, updatedAt: new Date() })
+      .set({ ...updates, updatedAt: new Date() })
       .where(eq(collections.id, id))
       .returning();
-    return updatedCollection;
+    return collection;
   }
 
-  // Featured products operations
-  async getFeaturedProducts(): Promise<(FeaturedProduct & { product: Product })[]> {
-    const results = await db
-      .select()
-      .from(featuredProducts)
-      .innerJoin(products, eq(featuredProducts.productId, products.id))
-      .where(and(eq(featuredProducts.isActive, true), eq(products.isActive, true)))
-      .orderBy(featuredProducts.sortOrder);
-    
-    return results.map(result => ({
-      ...result.featured_products,
-      product: result.products
-    }));
+  async getSuppliers(): Promise<Supplier[]> {
+    return await db.select().from(suppliers).where(eq(suppliers.isActive, true));
   }
 
-  async addFeaturedProduct(featuredProduct: InsertFeaturedProduct): Promise<FeaturedProduct> {
-    const [newFeaturedProduct] = await db.insert(featuredProducts).values(featuredProduct).returning();
-    return newFeaturedProduct;
+  async getSupplier(id: string): Promise<Supplier | undefined> {
+    const [supplier] = await db.select().from(suppliers).where(eq(suppliers.id, id));
+    return supplier || undefined;
   }
 
-  async removeFeaturedProduct(productId: string): Promise<boolean> {
-    const result = await db.delete(featuredProducts).where(eq(featuredProducts.productId, productId));
-    return (result.rowCount ?? 0) > 0;
-  }
-
-  async updateFeaturedProductOrder(id: string, sortOrder: number): Promise<boolean> {
-    const result = await db
-      .update(featuredProducts)
-      .set({ sortOrder })
-      .where(eq(featuredProducts.id, id));
-    return (result.rowCount ?? 0) > 0;
-  }
-
-  // Cart operations
-  async getCart(userId?: string, sessionId?: string): Promise<(Cart & { items: (CartItem & { product: Product })[] }) | undefined> {
-    const whereCondition = userId ? eq(carts.userId, userId) : eq(carts.sessionId, sessionId!);
-    
-    const [cart] = await db.select().from(carts).where(whereCondition);
-    if (!cart) return undefined;
-
-    const items = await db
-      .select()
-      .from(cartItems)
-      .innerJoin(products, eq(cartItems.productId, products.id))
-      .where(eq(cartItems.cartId, cart.id));
-
-    return {
-      ...cart,
-      items: items.map(item => ({ ...item.cart_items, product: item.products }))
-    };
-  }
-
-  async createCart(cart: InsertCart): Promise<Cart> {
-    const [newCart] = await db.insert(carts).values(cart).returning();
-    return newCart;
-  }
-
-  async addCartItem(cartItem: InsertCartItem): Promise<CartItem> {
-    const [newCartItem] = await db.insert(cartItems).values(cartItem).returning();
-    return newCartItem;
-  }
-
-  async updateCartItem(id: string, quantity: number): Promise<CartItem | undefined> {
-    const [updatedCartItem] = await db
-      .update(cartItems)
-      .set({ quantity })
-      .where(eq(cartItems.id, id))
+  async createSupplier(insertSupplier: InsertSupplier): Promise<Supplier> {
+    const [supplier] = await db
+      .insert(suppliers)
+      .values(insertSupplier)
       .returning();
-    return updatedCartItem;
+    return supplier;
   }
 
-  async removeCartItem(id: string): Promise<boolean> {
-    const result = await db.delete(cartItems).where(eq(cartItems.id, id));
-    return (result.rowCount ?? 0) > 0;
+  async updateSupplier(id: string, updates: Partial<InsertSupplier>): Promise<Supplier> {
+    const [supplier] = await db
+      .update(suppliers)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(suppliers.id, id))
+      .returning();
+    return supplier;
   }
 
-  async clearCart(cartId: string): Promise<boolean> {
-    const result = await db.delete(cartItems).where(eq(cartItems.cartId, cartId));
-    return (result.rowCount ?? 0) >= 0;
+  async getSupplierItems(supplierId?: string): Promise<SupplierItem[]> {
+    let query = db.select().from(supplierItems);
+    
+    if (supplierId) {
+      query = query.where(eq(supplierItems.supplierId, supplierId));
+    }
+    
+    return await query;
   }
 
-  // Order operations
-  async getOrders(): Promise<Order[]> {
-    return await db.select().from(orders).orderBy(desc(orders.createdAt));
+  async getSupplierItem(id: string): Promise<SupplierItem | undefined> {
+    const [item] = await db.select().from(supplierItems).where(eq(supplierItems.id, id));
+    return item || undefined;
   }
 
-  async getOrder(id: string): Promise<Order | undefined> {
-    const [order] = await db.select().from(orders).where(eq(orders.id, id));
-    return order;
+  async createSupplierItem(insertItem: InsertSupplierItem): Promise<SupplierItem> {
+    const [item] = await db
+      .insert(supplierItems)
+      .values(insertItem)
+      .returning();
+    return item;
   }
 
-  async getOrderByNumber(orderNumber: string): Promise<Order | undefined> {
-    const [order] = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber));
-    return order;
+  async updateSupplierItem(id: string, updates: Partial<InsertSupplierItem>): Promise<SupplierItem> {
+    const [item] = await db
+      .update(supplierItems)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(supplierItems.id, id))
+      .returning();
+    return item;
   }
 
-  async getOrderByPaymentReference(paymentReference: string): Promise<Order | undefined> {
-    const [order] = await db.select().from(orders).where(eq(orders.paymentReference, paymentReference));
-    return order;
+  async getInventoryMaps(variantId?: string): Promise<InventoryMap[]> {
+    let query = db.select().from(inventoryMaps);
+    
+    if (variantId) {
+      query = query.where(eq(inventoryMaps.variantId, variantId));
+    }
+    
+    return await query;
+  }
+
+  async createInventoryMap(insertMap: InsertInventoryMap): Promise<InventoryMap> {
+    const [map] = await db
+      .insert(inventoryMaps)
+      .values(insertMap)
+      .returning();
+    return map;
+  }
+
+  async updateInventoryMap(id: string, updates: Partial<InsertInventoryMap>): Promise<InventoryMap> {
+    const [map] = await db
+      .update(inventoryMaps)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(inventoryMaps.id, id))
+      .returning();
+    return map;
+  }
+
+  async getCostSheet(variantId: string): Promise<CostSheet | undefined> {
+    const [costSheet] = await db.select().from(costSheets).where(eq(costSheets.variantId, variantId));
+    return costSheet || undefined;
+  }
+
+  async createCostSheet(insertCostSheet: InsertCostSheet): Promise<CostSheet> {
+    const [costSheet] = await db
+      .insert(costSheets)
+      .values(insertCostSheet)
+      .returning();
+    return costSheet;
+  }
+
+  async updateCostSheet(id: string, updates: Partial<InsertCostSheet>): Promise<CostSheet> {
+    const [costSheet] = await db
+      .update(costSheets)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(costSheets.id, id))
+      .returning();
+    return costSheet;
   }
 
   async getUserOrders(userId: string): Promise<Order[]> {
     return await db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
   }
 
-  async createOrder(order: InsertOrder): Promise<Order> {
-    const [newOrder] = await db.insert(orders).values(order).returning();
-    return newOrder;
+  async getOrder(id: string): Promise<Order | undefined> {
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+    return order || undefined;
   }
 
-  async updateOrder(id: string, order: Partial<InsertOrder>): Promise<Order | undefined> {
-    const [updatedOrder] = await db
+  async createOrder(insertOrder: InsertOrder): Promise<Order> {
+    const [order] = await db
+      .insert(orders)
+      .values({
+        ...insertOrder,
+        orderNumber: `DLR-${Date.now()}-${Math.random().toString(36).substr(2, 5).toUpperCase()}`
+      })
+      .returning();
+    return order;
+  }
+
+  async updateOrder(id: string, updates: Partial<InsertOrder>): Promise<Order> {
+    const [order] = await db
       .update(orders)
-      .set({ ...order, updatedAt: new Date() })
+      .set({ ...updates, updatedAt: new Date() })
       .where(eq(orders.id, id))
       .returning();
-    return updatedOrder;
+    return order;
   }
 
-  async getOrdersWithDetails(): Promise<any[]> {
-    try {
-      const ordersData = await db.select({
-        id: orders.id,
-        orderNumber: orders.orderNumber,
-        total: orders.total,
-        status: orders.status,
-        paymentStatus: orders.paymentStatus,
-        createdAt: orders.createdAt,
-        paidAt: orders.paidAt,
-        procuredAt: orders.procuredAt,
-        shippedAt: orders.shippedAt,
-        deliveredAt: orders.deliveredAt,
-        trackingNumber: orders.trackingNumber,
-        kartghTrackingNumber: orders.kartghTrackingNumber,
-        userId: orders.userId,
-      }).from(orders)
-        .orderBy(desc(orders.createdAt));
-
-      // Get order details with items and customer info
-      const ordersWithDetails = await Promise.all(
-        ordersData.map(async (order) => {
-          // Get order items
-          const items = await db.select({
-            id: orderItems.id,
-            name: orderItems.name,
-            size: orderItems.size,
-            color: orderItems.color,
-            quantity: orderItems.quantity,
-            price: orderItems.price,
-            total: orderItems.total,
-          }).from(orderItems)
-            .where(eq(orderItems.orderId, order.id));
-
-          // Get customer info
-          const customer = order.userId ? await db.select({
-            firstName: users.firstName,
-            lastName: users.lastName,
-            email: users.email,
-          }).from(users)
-            .where(eq(users.id, order.userId))
-            .limit(1) : [];
-
-          return {
-            ...order,
-            items,
-            customer: customer[0] || { firstName: "", lastName: "", email: "" },
-          };
-        })
-      );
-
-      return ordersWithDetails;
-    } catch (error) {
-      console.error("Error fetching orders with details:", error);
-      return [];
-    }
-  }
-
-  async updateOrderStatus(orderId: string, updates: {
-    status: string;
-    notes?: string;
-    trackingNumber?: string;
-    kartghTrackingNumber?: string;
-  }): Promise<boolean> {
-    try {
-      const updateData: any = { 
-        status: updates.status,
-        updatedAt: new Date()
-      };
-      
-      // Set timestamps based on status
-      const now = new Date();
-      switch (updates.status) {
-        case "paid":
-          updateData.paidAt = now;
-          break;
-        case "procured":
-          updateData.procuredAt = now;
-          break;
-        case "shipped":
-          updateData.shippedAt = now;
-          break;
-        case "delivered":
-          updateData.deliveredAt = now;
-          break;
-      }
-
-      // Add tracking numbers if provided
-      if (updates.trackingNumber !== undefined) {
-        updateData.trackingNumber = updates.trackingNumber;
-      }
-      if (updates.kartghTrackingNumber !== undefined) {
-        updateData.kartghTrackingNumber = updates.kartghTrackingNumber;
-      }
-
-      // Update order
-      await db.update(orders)
-        .set(updateData)
-        .where(eq(orders.id, orderId));
-
-      // Add status history record if notes provided
-      if (updates.notes) {
-        await db.insert(orderStatusHistory).values({
-          orderId: orderId,
-          status: updates.status,
-          notes: updates.notes,
-          createdAt: now,
-        });
-      }
-
-      return true;
-    } catch (error) {
-      console.error("Error updating order status:", error);
-      return false;
-    }
-  }
-
-  // Wishlist operations
-  async getUserWishlist(userId: string): Promise<(Wishlist & { product: Product })[]> {
-    const results = await db
-      .select()
-      .from(wishlists)
-      .innerJoin(products, eq(wishlists.productId, products.id))
-      .where(eq(wishlists.userId, userId));
-    
-    return results.map(result => ({
-      ...result.wishlists,
-      product: result.products
-    }));
-  }
-
-  async addToWishlist(wishlist: InsertWishlist): Promise<Wishlist> {
-    const [newWishlist] = await db.insert(wishlists).values(wishlist).returning();
-    return newWishlist;
-  }
-
-  async removeFromWishlist(userId: string, productId: string): Promise<boolean> {
-    const result = await db
-      .delete(wishlists)
-      .where(and(eq(wishlists.userId, userId), eq(wishlists.productId, productId)));
-    return (result.rowCount ?? 0) > 0;
-  }
-
-  // Review operations
-  async getProductReviews(productId: string): Promise<Review[]> {
-    return await db
-      .select()
-      .from(reviews)
-      .where(and(eq(reviews.productId, productId), eq(reviews.isApproved, true)))
-      .orderBy(desc(reviews.createdAt));
-  }
-
-  async createReview(review: InsertReview): Promise<Review> {
-    const [newReview] = await db.insert(reviews).values(review).returning();
-    return newReview;
-  }
-
-  async approveReview(id: string): Promise<Review | undefined> {
-    const [approvedReview] = await db
-      .update(reviews)
-      .set({ isApproved: true })
-      .where(eq(reviews.id, id))
+  async updateOrderStatus(id: string, status: string): Promise<Order> {
+    const [order] = await db
+      .update(orders)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(orders.id, id))
       .returning();
-    return approvedReview;
+    return order;
   }
 
-  async getOrderReviews(orderId: string): Promise<Review[]> {
-    return await db
-      .select()
-      .from(reviews)
-      .where(eq(reviews.orderId, orderId))
-      .orderBy(desc(reviews.createdAt));
+  async getOrderItems(orderId: string): Promise<OrderItem[]> {
+    return await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
   }
 
-  // Review request operations
-  async createReviewRequest(reviewRequest: InsertReviewRequest): Promise<ReviewRequest> {
-    const [newReviewRequest] = await db.insert(reviewRequests).values(reviewRequest).returning();
-    return newReviewRequest;
-  }
-
-  async getReviewRequest(orderId: string): Promise<ReviewRequest | undefined> {
-    const [reviewRequest] = await db
-      .select()
-      .from(reviewRequests)
-      .where(eq(reviewRequests.orderId, orderId));
-    return reviewRequest;
-  }
-
-  async updateReviewRequestStatus(id: string, status: string, metadata?: Record<string, any>): Promise<ReviewRequest | undefined> {
-    const updateData: Partial<InsertReviewRequest> = { status };
-    
-    if (status === 'sent') {
-      updateData.requestSentAt = new Date();
-    } else if (status === 'completed') {
-      updateData.reviewSubmittedAt = new Date();
-    }
-    
-    const [updatedRequest] = await db
-      .update(reviewRequests)
-      .set(updateData)
-      .where(eq(reviewRequests.id, id))
+  async createOrderItem(insertItem: InsertOrderItem): Promise<OrderItem> {
+    const [item] = await db
+      .insert(orderItems)
+      .values(insertItem)
       .returning();
-    return updatedRequest;
+    return item;
   }
 
-  async getPendingReviewRequests(): Promise<ReviewRequest[]> {
-    return await db
-      .select()
-      .from(reviewRequests)
-      .where(eq(reviewRequests.status, 'pending'))
-      .orderBy(desc(reviewRequests.createdAt));
+  async getPayments(orderId: string): Promise<Payment[]> {
+    return await db.select().from(payments).where(eq(payments.orderId, orderId));
   }
 
-  async getExpiredReviewRequests(): Promise<ReviewRequest[]> {
-    return await db
-      .select()
-      .from(reviewRequests)
-      .where(and(
-        eq(reviewRequests.status, 'sent'),
-        sql`${reviewRequests.expiresAt} < NOW()`
-      ));
-  }
-
-  // Admin stats
-  async getAdminStats(): Promise<{
-    revenue: string;
-    orders: number;
-    products: number;
-    customers: number;
-  }> {
-    const [revenueResult] = await db
-      .select({ total: sql<number>`sum(${orders.total})` })
-      .from(orders)
-      .where(eq(orders.paymentStatus, 'paid'));
-
-    const [ordersResult] = await db.select({ count: count() }).from(orders);
-    const [productsResult] = await db.select({ count: count() }).from(products);
-    const [customersResult] = await db.select({ count: count() }).from(users);
-
-    return {
-      revenue: (revenueResult?.total || 0).toFixed(2),
-      orders: ordersResult?.count || 0,
-      products: productsResult?.count || 0,
-      customers: customersResult?.count || 0,
-    };
-  }
-
-  // Supplier operations
-  async getSuppliers(): Promise<Supplier[]> {
-    return await db.select().from(suppliers).where(eq(suppliers.isActive, true)).orderBy(suppliers.name);
-  }
-
-  async getSupplier(id: string): Promise<Supplier | undefined> {
-    const [supplier] = await db.select().from(suppliers).where(eq(suppliers.id, id));
-    return supplier;
-  }
-
-  async createSupplier(supplier: InsertSupplier): Promise<Supplier> {
-    const [newSupplier] = await db.insert(suppliers).values(supplier).returning();
-    return newSupplier;
-  }
-
-  async updateSupplier(id: string, supplier: Partial<InsertSupplier>): Promise<Supplier | undefined> {
-    const [updatedSupplier] = await db
-      .update(suppliers)
-      .set({ ...supplier, updatedAt: new Date() })
-      .where(eq(suppliers.id, id))
+  async createPayment(insertPayment: InsertPayment): Promise<Payment> {
+    const [payment] = await db
+      .insert(payments)
+      .values(insertPayment)
       .returning();
-    return updatedSupplier;
+    return payment;
   }
 
-  async deleteSupplier(id: string): Promise<boolean> {
-    const result = await db.update(suppliers).set({ isActive: false }).where(eq(suppliers.id, id));
-    return (result.rowCount ?? 0) > 0;
-  }
-
-  // Supplier Product operations
-  async getSupplierProducts(supplierId?: string): Promise<(SupplierProduct & { supplier: Supplier })[]> {
-    let query = db
-      .select()
-      .from(supplierProducts)
-      .innerJoin(suppliers, eq(supplierProducts.supplierId, suppliers.id))
-      .where(eq(supplierProducts.isActive, true));
-
-    if (supplierId) {
-      query = query.where(eq(supplierProducts.supplierId, supplierId));
-    }
-
-    const results = await query.orderBy(supplierProducts.name);
-    
-    return results.map(result => ({
-      ...result.supplier_products,
-      supplier: result.suppliers
-    }));
-  }
-
-  async getSupplierProduct(id: string): Promise<SupplierProduct | undefined> {
-    const [supplierProduct] = await db.select().from(supplierProducts).where(eq(supplierProducts.id, id));
-    return supplierProduct;
-  }
-
-  async createSupplierProduct(supplierProduct: InsertSupplierProduct): Promise<SupplierProduct> {
-    const [newSupplierProduct] = await db.insert(supplierProducts).values(supplierProduct).returning();
-    return newSupplierProduct;
-  }
-
-  async updateSupplierProduct(id: string, supplierProduct: Partial<InsertSupplierProduct>): Promise<SupplierProduct | undefined> {
-    const [updatedSupplierProduct] = await db
-      .update(supplierProducts)
-      .set({ ...supplierProduct, updatedAt: new Date() })
-      .where(eq(supplierProducts.id, id))
+  async updatePayment(id: string, updates: Partial<InsertPayment>): Promise<Payment> {
+    const [payment] = await db
+      .update(payments)
+      .set(updates)
+      .where(eq(payments.id, id))
       .returning();
-    return updatedSupplierProduct;
+    return payment;
   }
 
-  async deleteSupplierProduct(id: string): Promise<boolean> {
-    const result = await db.update(supplierProducts).set({ isActive: false }).where(eq(supplierProducts.id, id));
-    return (result.rowCount ?? 0) > 0;
+  async getProcurementOrders(): Promise<ProcurementOrder[]> {
+    return await db.select().from(procurementOrders).orderBy(desc(procurementOrders.createdAt));
   }
 
-  // Inventory operations
-  async getInventoryItems(viewMode?: string, filters?: Record<string, string>): Promise<Product[]> {
-    let query = db.select().from(products);
-    
-    // Apply view-specific filters
-    if (viewMode === "publish-queue") {
-      query = query.where(eq(products.status, "ready"));
-    }
-    
-    // Apply additional filters
-    if (filters?.status) {
-      query = query.where(eq(products.status, filters.status));
-    }
-    
-    return await query.orderBy(desc(products.updatedAt));
+  async getProcurementOrder(id: string): Promise<ProcurementOrder | undefined> {
+    const [order] = await db.select().from(procurementOrders).where(eq(procurementOrders.id, id));
+    return order || undefined;
   }
 
-  async bulkUpdateProducts(updates: { id: string; updates: Partial<InsertProduct> }[]): Promise<boolean> {
-    try {
-      await db.transaction(async (tx) => {
-        for (const { id, updates: productUpdates } of updates) {
-          await tx
-            .update(products)
-            .set({ ...productUpdates, updatedAt: new Date() })
-            .where(eq(products.id, id));
-        }
-      });
-      return true;
-    } catch (error) {
-      console.error("Bulk update failed:", error);
-      return false;
-    }
-  }
-
-  async recomputeProductPricing(productIds: string[]): Promise<boolean> {
-    try {
-      // Implementation would recalculate pricing for given products
-      // This is a placeholder - actual implementation would use the pricing engine
-      return true;
-    } catch (error) {
-      console.error("Pricing recomputation failed:", error);
-      return false;
-    }
-  }
-
-  // Procurement operations
-  async getProcurementOrders(): Promise<(ProcurementOrder & { supplier: Supplier; items: ProcurementOrderItem[] })[]> {
-    const orders = await db
-      .select()
-      .from(procurementOrders)
-      .innerJoin(suppliers, eq(procurementOrders.supplierId, suppliers.id))
-      .orderBy(desc(procurementOrders.createdAt));
-
-    const ordersWithItems = await Promise.all(
-      orders.map(async (order) => {
-        const items = await db
-          .select()
-          .from(procurementOrderItems)
-          .where(eq(procurementOrderItems.procurementOrderId, order.procurement_orders.id));
-
-        return {
-          ...order.procurement_orders,
-          supplier: order.suppliers,
-          items,
-        };
+  async createProcurementOrder(insertOrder: InsertProcurementOrder): Promise<ProcurementOrder> {
+    const [order] = await db
+      .insert(procurementOrders)
+      .values({
+        ...insertOrder,
+        poNumber: `PO-${Date.now()}-${Math.random().toString(36).substr(2, 5).toUpperCase()}`
       })
-    );
-
-    return ordersWithItems;
+      .returning();
+    return order;
   }
 
-  async getProcurementOrder(id: string): Promise<(ProcurementOrder & { supplier: Supplier; items: ProcurementOrderItem[] }) | undefined> {
-    const result = await db
-      .select()
-      .from(procurementOrders)
-      .innerJoin(suppliers, eq(procurementOrders.supplierId, suppliers.id))
-      .where(eq(procurementOrders.id, id));
-
-    if (result.length === 0) return undefined;
-
-    const order = result[0];
-    const items = await db
-      .select()
-      .from(procurementOrderItems)
-      .where(eq(procurementOrderItems.procurementOrderId, id));
-
-    return {
-      ...order.procurement_orders,
-      supplier: order.suppliers,
-      items,
-    };
-  }
-
-  async createProcurementOrder(order: InsertProcurementOrder): Promise<ProcurementOrder> {
-    const [newOrder] = await db.insert(procurementOrders).values(order).returning();
-    return newOrder;
-  }
-
-  async updateProcurementOrder(id: string, order: Partial<InsertProcurementOrder>): Promise<ProcurementOrder | undefined> {
-    const [updatedOrder] = await db
+  async updateProcurementOrder(id: string, updates: Partial<InsertProcurementOrder>): Promise<ProcurementOrder> {
+    const [order] = await db
       .update(procurementOrders)
-      .set({ ...order, updatedAt: new Date() })
+      .set({ ...updates, updatedAt: new Date() })
       .where(eq(procurementOrders.id, id))
       .returning();
-    return updatedOrder;
+    return order;
   }
 
-  async addProcurementOrderItems(items: InsertProcurementOrderItem[]): Promise<ProcurementOrderItem[]> {
-    const newItems = await db.insert(procurementOrderItems).values(items).returning();
-    return newItems;
+  async getLedgerEntries(options: {
+    orderId?: string;
+    category?: string;
+    limit?: number;
+  } = {}): Promise<LedgerEntry[]> {
+    let query = db.select().from(ledgerEntries);
+    
+    if (options.orderId) {
+      query = query.where(eq(ledgerEntries.orderId, options.orderId));
+    }
+    
+    if (options.category) {
+      query = query.where(eq(ledgerEntries.category, options.category));
+    }
+    
+    if (options.limit) {
+      query = query.limit(options.limit);
+    }
+    
+    return await query.orderBy(desc(ledgerEntries.createdAt));
   }
 
-  // Price History operations
-  async getPriceHistory(productId: string): Promise<PriceHistory[]> {
-    return await db
+  async createLedgerEntry(insertEntry: InsertLedgerEntry): Promise<LedgerEntry> {
+    const [entry] = await db
+      .insert(ledgerEntries)
+      .values(insertEntry)
+      .returning();
+    return entry;
+  }
+
+  async getCart(userId?: string, sessionId?: string): Promise<{ items: any[] } | undefined> {
+    if (!userId && !sessionId) {
+      return { items: [] };
+    }
+
+    let cartQuery = db.select().from(carts);
+    
+    if (userId) {
+      cartQuery = cartQuery.where(eq(carts.userId, userId));
+    } else if (sessionId) {
+      cartQuery = cartQuery.where(eq(carts.sessionId, sessionId));
+    }
+
+    const [cart] = await cartQuery;
+    
+    if (!cart) {
+      return { items: [] };
+    }
+
+    const items = await db.select().from(cartItems).where(eq(cartItems.cartId, cart.id));
+    
+    return { items };
+  }
+
+  async addToCart(userId: string | undefined, sessionId: string, variantId: string, variantId2: string | undefined, quantity: number): Promise<void> {
+    // Get or create cart
+    let cart;
+    if (userId) {
+      [cart] = await db.select().from(carts).where(eq(carts.userId, userId));
+    } else {
+      [cart] = await db.select().from(carts).where(eq(carts.sessionId, sessionId));
+    }
+
+    if (!cart) {
+      [cart] = await db
+        .insert(carts)
+        .values({
+          userId,
+          sessionId: userId ? undefined : sessionId,
+        })
+        .returning();
+    }
+
+    // Get variant to get price
+    const [variant] = await db.select().from(variants).where(eq(variants.id, variantId));
+    
+    if (!variant) {
+      throw new Error("Variant not found");
+    }
+
+    // Add or update cart item
+    const [existingItem] = await db
       .select()
-      .from(priceHistory)
-      .where(eq(priceHistory.productId, productId))
-      .orderBy(desc(priceHistory.createdAt));
-  }
+      .from(cartItems)
+      .where(and(eq(cartItems.cartId, cart.id), eq(cartItems.variantId, variantId)));
 
-  async createPriceHistory(priceHistoryData: InsertPriceHistory): Promise<PriceHistory> {
-    const [newPriceHistory] = await db.insert(priceHistory).values(priceHistoryData).returning();
-    return newPriceHistory;
-  }
-
-  async approvePriceChange(id: string, approvedBy: string): Promise<PriceHistory | undefined> {
-    const [approvedPriceHistory] = await db
-      .update(priceHistory)
-      .set({ isApproved: true, approvedBy })
-      .where(eq(priceHistory.id, id))
-      .returning();
-    return approvedPriceHistory;
-  }
-
-  // Settings operations
-  async getSettings(category?: string): Promise<Settings[]> {
-    let query = db.select().from(settings);
-    
-    if (category) {
-      query = query.where(eq(settings.category, category));
+    if (existingItem) {
+      await db
+        .update(cartItems)
+        .set({ quantity: existingItem.quantity + quantity })
+        .where(eq(cartItems.id, existingItem.id));
+    } else {
+      await db
+        .insert(cartItems)
+        .values({
+          cartId: cart.id,
+          variantId,
+          quantity,
+          price: variant.price,
+        });
     }
-    
-    return await query.orderBy(settings.category, settings.key);
   }
 
-  async getSetting(key: string): Promise<Settings | undefined> {
-    const [setting] = await db.select().from(settings).where(eq(settings.key, key));
-    return setting;
+  async getWishlist(userId: string): Promise<any[]> {
+    return await db.select().from(wishlists).where(eq(wishlists.userId, userId));
   }
 
-  async updateSetting(key: string, value: string, updatedBy: string): Promise<Settings> {
-    const [setting] = await db
-      .insert(settings)
-      .values({ key, value, updatedBy })
-      .onConflictDoUpdate({
-        target: settings.key,
-        set: { value, updatedBy, updatedAt: new Date() },
-      })
-      .returning();
-    return setting;
-  }
-
-  // Audit Log operations
-  async createAuditLog(auditLogData: InsertAuditLog): Promise<AuditLog> {
-    const [newAuditLog] = await db.insert(auditLog).values(auditLogData).returning();
-    return newAuditLog;
-  }
-
-  async getAuditLogs(filters?: { userId?: string; entityType?: string; entityId?: string }): Promise<AuditLog[]> {
-    let query = db.select().from(auditLog);
-    
-    if (filters?.userId) {
-      query = query.where(eq(auditLog.userId, filters.userId));
-    }
-    if (filters?.entityType) {
-      query = query.where(eq(auditLog.entityType, filters.entityType));
-    }
-    if (filters?.entityId) {
-      query = query.where(eq(auditLog.entityId, filters.entityId));
-    }
-    
-    return await query.orderBy(desc(auditLog.createdAt));
-  }
-
-  // Product Draft operations
-  async getProductDrafts(): Promise<any[]> {
-    return await db.select().from(productDrafts).orderBy(desc(productDrafts.createdAt));
-  }
-
-  async getProductDraft(id: string): Promise<any | undefined> {
-    const [draft] = await db.select().from(productDrafts).where(eq(productDrafts.id, id));
-    return draft;
-  }
-
-  async updateProductDraft(id: string, updates: any): Promise<any> {
-    const [updatedDraft] = await db
-      .update(productDrafts)
-      .set({ ...updates, updatedAt: new Date() })
-      .where(eq(productDrafts.id, id))
-      .returning();
-    return updatedDraft;
-  }
-
-  async publishProductDraft(id: string): Promise<any> {
-    // Get the draft
-    const [draft] = await db.select().from(productDrafts).where(eq(productDrafts.id, id));
-    if (!draft) {
-      throw new Error('Product draft not found');
-    }
-
-    // Create the product
-    const productData = {
-      id: nanoid(),
-      name: draft.name,
-      description: draft.description || '',
-      price: draft.basePrice || 0,
-      category: draft.category || 'for-all',
-      images: draft.imageUrls || [],
-      tags: draft.tags || [],
-      stockQuantity: draft.stockQuantity || 0,
-      slug: draft.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
-      isActive: true,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
-
-    const [product] = await db.insert(products).values(productData).returning();
-
-    // Update draft status
+  async addToWishlist(userId: string, productId: string): Promise<void> {
     await db
-      .update(productDrafts)
-      .set({ status: 'published', updatedAt: new Date() })
-      .where(eq(productDrafts.id, id));
-
-    return product;
+      .insert(wishlists)
+      .values({
+        userId,
+        productId,
+      })
+      .onConflictDoNothing();
   }
 
-  async deleteProductDraft(id: string): Promise<boolean> {
-    const result = await db.delete(productDrafts).where(eq(productDrafts.id, id));
-    return result.rowsAffected > 0;
+  async getAdminStats(): Promise<any> {
+    const [productCount] = await db.select({ count: count() }).from(products);
+    const [orderCount] = await db.select({ count: count() }).from(orders);
+    
+    return {
+      products: productCount.count,
+      orders: orderCount.count,
+      revenue: "0.00",
+    };
+  }
+
+  async getFeaturedProducts(): Promise<any[]> {
+    // For now, return empty array as we need to implement featured product logic
+    return [];
+  }
+
+  async createAuditLog(insertLog: InsertAuditLog): Promise<AuditLog> {
+    const [log] = await db
+      .insert(auditLogs)
+      .values(insertLog)
+      .returning();
+    return log;
+  }
+
+  async getSettings(): Promise<Setting[]> {
+    return await db.select().from(settings);
+  }
+
+  async getSetting(key: string): Promise<Setting | undefined> {
+    const [setting] = await db.select().from(settings).where(eq(settings.key, key));
+    return setting || undefined;
+  }
+
+  async updateSetting(key: string, value: string): Promise<Setting> {
+    const [setting] = await db
+      .update(settings)
+      .set({ value, updatedAt: new Date() })
+      .where(eq(settings.key, key))
+      .returning();
+    return setting;
   }
 }
 
