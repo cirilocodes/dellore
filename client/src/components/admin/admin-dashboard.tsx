@@ -5,397 +5,143 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { 
-  DollarSign, 
-  ShoppingCart, 
-  Package, 
-  Users, 
-  TrendingUp, 
-  TrendingDown,
-  Clock,
-  CheckCircle,
-  AlertCircle,
+  Package,
   Truck,
-  Eye,
-  Download
+  Building2,
+  ClipboardList,
+  Plus,
+  Settings
 } from "lucide-react";
-import { formatPrice, formatPercentage } from "@shared/pricing";
-import { OrderManagement } from "./order-management";
+import { SupplierManagement } from "./supplier-management";
+import { InventoryManagement } from "./inventory-management";
+import { ProductManagement } from "./product-management";
 import { ProcurementManagement } from "./procurement-management";
-import { CatalogManagement } from "./catalog-management";
 
-interface AdminStats {
-  revenue: string;
-  orders: number;
+interface InventoryStats {
+  suppliers: number;
+  supplierItems: number;
+  inventoryItems: number;
   products: number;
-  customers: number;
-}
-
-interface RecentOrder {
-  id: string;
-  orderNumber: string;
-  customerName: string;
-  total: string;
-  status: string;
-  paymentStatus: string;
-  createdAt: string;
-}
-
-interface PaymentTransaction {
-  reference: string;
-  amount: number;
-  currency: string;
-  status: string;
-  channel: string;
-  customer: {
-    email: string;
-    first_name: string;
-    last_name: string;
-  };
-  paid_at: string;
+  procurementOrders: number;
 }
 
 export function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("inventory");
 
-  // Fetch admin stats
-  const { data: stats, isLoading: statsLoading } = useQuery<AdminStats>({
+  // Fetch inventory stats
+  const { data: stats, isLoading: statsLoading } = useQuery<InventoryStats>({
     queryKey: ["/api/admin/stats"],
   });
 
-  // Fetch recent orders
-  const { data: recentOrders = [], isLoading: ordersLoading } = useQuery<RecentOrder[]>({
-    queryKey: ["/api/orders"],
-  });
-
-  // Fetch all products for status counts
-  const { data: allProducts = [], isLoading: productsLoading } = useQuery({
-    queryKey: ["/api/products"],
-    enabled: activeTab === "products",
-  });
-
-  // Fetch payment transactions
-  const { data: transactionsResponse, isLoading: transactionsLoading } = useQuery({
-    queryKey: ["/api/payments/transactions"],
-    enabled: activeTab === "payments",
-  });
-  
-  const transactions = Array.isArray(transactionsResponse) ? transactionsResponse : [];
-
-  const getOrderStatusColor = (status: string) => {
-    switch (status) {
-      case "pending": return "bg-yellow-100 text-yellow-800";
-      case "paid": return "bg-blue-100 text-blue-800";
-      case "procured": return "bg-indigo-100 text-indigo-800";
-      case "shipped": return "bg-purple-100 text-purple-800";
-      case "ready_for_delivery": return "bg-orange-100 text-orange-800";
-      case "delivered": return "bg-emerald-100 text-emerald-800";
-      case "completed": return "bg-green-100 text-green-800";
-      case "cancelled": return "bg-red-100 text-red-800";
-      default: return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  const getPaymentStatusColor = (status: string) => {
-    switch (status) {
-      case "paid": return "bg-green-100 text-green-800";
-      case "pending": return "bg-yellow-100 text-yellow-800";
-      case "failed": return "bg-red-100 text-red-800";
-      default: return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "completed":
-      case "delivered":
-      case "paid":
-        return <CheckCircle className="w-3 h-3" />;
-      case "pending":
-      case "procured":
-        return <Clock className="w-3 h-3" />;
-      case "shipped":
-      case "ready_for_delivery":
-        return <Truck className="w-3 h-3" />;
-      case "failed":
-      case "cancelled":
-        return <AlertCircle className="w-3 h-3" />;
-      default:
-        return null;
-    }
-  };
-
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Admin Dashboard</h1>
-        <p className="text-muted-foreground">Comprehensive overview of your luxury e-commerce platform</p>
+    <div className="min-h-screen bg-background p-6">
+      <div className="mx-auto max-w-7xl space-y-8">
+        <div>
+          <h1 className="text-3xl font-semibold text-foreground">
+            Dellore Inventory Management
+          </h1>
+          <p className="text-muted-foreground">
+            Manage suppliers, inventory, products, and procurement
+          </p>
+        </div>
+
+        {/* Stats Overview */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-5">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Suppliers</CardTitle>
+              <Building2 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {statsLoading ? "..." : stats?.suppliers || 0}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Supplier Items</CardTitle>
+              <Package className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {statsLoading ? "..." : stats?.supplierItems || 0}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Inventory Items</CardTitle>
+              <ClipboardList className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {statsLoading ? "..." : stats?.inventoryItems || 0}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Products</CardTitle>
+              <Package className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {statsLoading ? "..." : stats?.products || 0}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Procurement Orders</CardTitle>
+              <Truck className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {statsLoading ? "..." : stats?.procurementOrders || 0}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Main Content Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="inventory" data-testid="tab-inventory">
+              Inventory
+            </TabsTrigger>
+            <TabsTrigger value="products" data-testid="tab-products">
+              Products
+            </TabsTrigger>
+            <TabsTrigger value="procurement" data-testid="tab-procurement">
+              Procurement
+            </TabsTrigger>
+            <TabsTrigger value="suppliers" data-testid="tab-suppliers">
+              Suppliers
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="inventory" className="space-y-4">
+            <InventoryManagement />
+          </TabsContent>
+
+          <TabsContent value="products" className="space-y-4">
+            <ProductManagement />
+          </TabsContent>
+
+          <TabsContent value="procurement" className="space-y-4">
+            <ProcurementManagement />
+          </TabsContent>
+
+          <TabsContent value="suppliers" className="space-y-4">
+            <SupplierManagement />
+          </TabsContent>
+        </Tabs>
       </div>
-
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-7">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="orders">Orders</TabsTrigger>
-          <TabsTrigger value="catalog">Catalog</TabsTrigger>
-          <TabsTrigger value="inventory">Inventory</TabsTrigger>
-          <TabsTrigger value="procurement">Procurement</TabsTrigger>
-          <TabsTrigger value="finance">Finance</TabsTrigger>
-          <TabsTrigger value="payments">Payments</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="space-y-6">
-          {/* Stats Cards */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card data-testid="card-revenue">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold" data-testid="text-revenue">
-                  {statsLoading ? "..." : formatPrice(parseFloat(stats?.revenue || "0"))}
-                </div>
-                <p className="text-xs text-muted-foreground flex items-center">
-                  <TrendingUp className="w-3 h-3 mr-1" />
-                  +12% from last month
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card data-testid="card-orders">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
-                <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold" data-testid="text-orders">
-                  {statsLoading ? "..." : stats?.orders || 0}
-                </div>
-                <p className="text-xs text-muted-foreground flex items-center">
-                  <TrendingUp className="w-3 h-3 mr-1" />
-                  +8% from last month
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card data-testid="card-products">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Products</CardTitle>
-                <Package className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold" data-testid="text-products">
-                  {statsLoading ? "..." : stats?.products || 0}
-                </div>
-                <p className="text-xs text-muted-foreground flex items-center">
-                  <TrendingUp className="w-3 h-3 mr-1" />
-                  +5 new this week
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card data-testid="card-customers">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Customers</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold" data-testid="text-customers">
-                  {statsLoading ? "..." : stats?.customers || 0}
-                </div>
-                <p className="text-xs text-muted-foreground flex items-center">
-                  <TrendingUp className="w-3 h-3 mr-1" />
-                  +15 new this month
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Recent Orders */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Orders</CardTitle>
-              <CardDescription>Latest orders from your customers</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {ordersLoading ? (
-                <div className="text-center py-8">Loading orders...</div>
-              ) : recentOrders.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">No orders yet</div>
-              ) : (
-                <div className="space-y-4">
-                  {recentOrders.slice(0, 5).map((order) => (
-                    <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center space-x-4">
-                        <div>
-                          <p className="font-medium">{order.orderNumber}</p>
-                          <p className="text-sm text-muted-foreground">{order.customerName}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-4">
-                        <div className="text-right">
-                          <p className="font-medium">{formatPrice(parseFloat(order.total))}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {new Date(order.createdAt).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <div className="flex flex-col space-y-1">
-                          <Badge className={`text-xs ${getOrderStatusColor(order.status)}`}>
-                            <span className="flex items-center space-x-1">
-                              {getStatusIcon(order.status)}
-                              <span>{order.status}</span>
-                            </span>
-                          </Badge>
-                          <Badge className={`text-xs ${getPaymentStatusColor(order.paymentStatus)}`}>
-                            <span className="flex items-center space-x-1">
-                              {getStatusIcon(order.paymentStatus)}
-                              <span>{order.paymentStatus}</span>
-                            </span>
-                          </Badge>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="orders" className="space-y-6">
-          <OrderManagement />
-        </TabsContent>
-
-        <TabsContent value="payments" className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Payment Transactions</CardTitle>
-                <CardDescription>All Paystack payment transactions</CardDescription>
-              </div>
-              <Button size="sm" variant="outline">
-                <Download className="w-4 h-4 mr-2" />
-                Export
-              </Button>
-            </CardHeader>
-            <CardContent>
-              {transactionsLoading ? (
-                <div className="text-center py-8">Loading transactions...</div>
-              ) : transactions.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">No transactions found</div>
-              ) : (
-                <div className="space-y-4">
-                  {transactions.slice(0, 10).map((transaction: PaymentTransaction) => (
-                    <div key={transaction.reference} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center space-x-4">
-                        <div>
-                          <p className="font-medium">{transaction.reference}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {transaction.customer.first_name} {transaction.customer.last_name}
-                          </p>
-                          <p className="text-xs text-muted-foreground">{transaction.customer.email}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-4">
-                        <div className="text-right">
-                          <p className="font-medium">
-                            {transaction.currency} {(transaction.amount / 100).toLocaleString()}
-                          </p>
-                          <p className="text-sm text-muted-foreground capitalize">{transaction.channel}</p>
-                        </div>
-                        <Badge className={`text-xs ${getPaymentStatusColor(transaction.status)}`}>
-                          <span className="flex items-center space-x-1">
-                            {getStatusIcon(transaction.status)}
-                            <span>{transaction.status}</span>
-                          </span>
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="analytics" className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Revenue Analytics</CardTitle>
-                <CardDescription>Monthly revenue trends</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8 text-muted-foreground">
-                  Revenue chart coming soon
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Popular Products</CardTitle>
-                <CardDescription>Best selling items</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8 text-muted-foreground">
-                  Product analytics coming soon
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-        
-        <TabsContent value="inventory" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Inventory Management</CardTitle>
-              <CardDescription>Excel-like grid for managing supplier products, pricing, and stock levels</CardDescription>
-            </CardHeader>
-          </Card>
-          <div className="text-center py-16 text-muted-foreground">
-            <div className="space-y-4">
-              <Package className="w-16 h-16 mx-auto text-muted-foreground" />
-              <div>
-                <h3 className="text-lg font-medium">Inventory Management</h3>
-                <p className="text-sm">Excel-like inventory grid with supplier products, cost calculations, and pricing management</p>
-              </div>
-              <Button asChild>
-                <a href="/admin/inventory">Open Inventory Grid</a>
-              </Button>
-            </div>
-          </div>
-        </TabsContent>
-        
-        <TabsContent value="catalog" className="space-y-6">
-          <CatalogManagement />
-        </TabsContent>
-        
-        <TabsContent value="finance" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Finance Dashboard</CardTitle>
-              <CardDescription>Comprehensive financial reporting with KPIs, margins, and export functionality</CardDescription>
-            </CardHeader>
-          </Card>
-          <div className="text-center py-16 text-muted-foreground">
-            <div className="space-y-4">
-              <DollarSign className="w-16 h-16 mx-auto text-muted-foreground" />
-              <div>
-                <h3 className="text-lg font-medium">Financial Reporting</h3>
-                <p className="text-sm">GMV tracking, margin analysis, fee breakdown, and procurement spending</p>
-              </div>
-              <Button asChild>
-                <a href="/admin/finance">View Finance Dashboard</a>
-              </Button>
-            </div>
-          </div>
-        </TabsContent>
-        
-        
-        <TabsContent value="procurement" className="space-y-6">
-          <ProcurementManagement />
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }

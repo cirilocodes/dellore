@@ -11,6 +11,7 @@ import {
   boolean,
   uuid,
   serial,
+  unique,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
@@ -36,7 +37,6 @@ export const users = pgTable("users", {
   lastName: varchar("last_name").notNull(),
   phone: varchar("phone"),
   profileImageUrl: varchar("profile_image_url"),
-  // Address fields
   addressLine1: varchar("address_line_1"),
   addressLine2: varchar("address_line_2"),
   city: varchar("city"),
@@ -48,441 +48,214 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Collections table
-export const collections = pgTable("collections", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  name: varchar("name", { length: 255 }).notNull(),
-  slug: varchar("slug", { length: 255 }).notNull().unique(),
-  description: text("description"),
-  imageUrl: varchar("image_url"),
-  isActive: boolean("is_active").default(true),
-  sortOrder: integer("sort_order").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Products table - Core product information
-export const products = pgTable("products", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  name: varchar("name", { length: 255 }).notNull(),
-  slug: varchar("slug", { length: 255 }).notNull().unique(),
-  description: text("description"),
-  shortDescription: text("short_description"),
-  imageUrls: text("image_urls").array(),
-  tags: text("tags").array(),
-  status: varchar("status").default("draft"), // draft, ready, published
-  publishedAt: timestamp("published_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Product variants table - SKUs, sizes, colors, pricing
-export const variants = pgTable("variants", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  productId: uuid("product_id").references(() => products.id, { onDelete: "cascade" }).notNull(),
-  sku: varchar("sku", { length: 100 }).unique().notNull(),
-  size: varchar("size", { length: 50 }),
-  color: varchar("color", { length: 50 }),
-  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
-  compareAtPrice: decimal("compare_at_price", { precision: 10, scale: 2 }),
-  stockQuantity: integer("stock_quantity").default(0),
-  isActive: boolean("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Many-to-many relationship between products and collections
-export const productCollections = pgTable("product_collections", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  productId: uuid("product_id").references(() => products.id, { onDelete: "cascade" }).notNull(),
-  collectionId: uuid("collection_id").references(() => collections.id, { onDelete: "cascade" }).notNull(),
-  sortOrder: integer("sort_order").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Suppliers table
+// Supplier table
 export const suppliers = pgTable("suppliers", {
   id: uuid("id").defaultRandom().primaryKey(),
-  name: varchar("name", { length: 255 }).notNull(),
-  email: varchar("email").notNull(),
+  name: varchar("name", { length: 255 }).notNull().unique(),
+  url: varchar("url"),
+  contactName: varchar("contact_name"),
+  email: varchar("email"),
   phone: varchar("phone"),
-  contactPerson: varchar("contact_person"),
-  address: text("address"),
-  country: varchar("country").default("Ghana"),
-  currency: varchar("currency").default("USD"),
-  paymentTerms: varchar("payment_terms"),
-  leadTimeDays: integer("lead_time_days").default(7),
-  minimumOrder: decimal("minimum_order", { precision: 10, scale: 2 }),
-  isActive: boolean("is_active").default(true),
+  leadTimeDays: integer("lead_time_days"),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Supplier items - what suppliers can provide
+// SupplierItem table
 export const supplierItems = pgTable("supplier_items", {
   id: uuid("id").defaultRandom().primaryKey(),
-  supplierId: uuid("supplier_id").references(() => suppliers.id, { onDelete: "cascade" }).notNull(),
-  supplierSku: varchar("supplier_sku", { length: 100 }).notNull(),
-  name: varchar("name", { length: 255 }).notNull(),
-  description: text("description"),
-  category: varchar("category"),
-  cost: decimal("cost", { precision: 10, scale: 2 }).notNull(),
-  currency: varchar("currency").default("USD"),
-  minimumOrderQuantity: integer("minimum_order_quantity").default(1),
-  leadTimeDays: integer("lead_time_days").default(7),
+  supplierId: uuid("supplier_id").references(() => suppliers.id).notNull(),
+  externalSku: varchar("external_sku", { length: 255 }).notNull(),
+  title: varchar("title", { length: 500 }).notNull(),
+  url: varchar("url"),
+  baseCost: decimal("base_cost", { precision: 10, scale: 2 }).notNull(),
+  currency: varchar("currency", { length: 3 }).default("USD").notNull(),
+  defaultIntlShipping: decimal("default_intl_shipping", { precision: 10, scale: 2 }),
+  defaultLocalShipping: decimal("default_local_shipping", { precision: 10, scale: 2 }),
   imageUrls: text("image_urls").array(),
-  specifications: jsonb("specifications"),
-  isActive: boolean("is_active").default(true),
+  options: jsonb("options"),
+  lastVerifiedAt: timestamp("last_verified_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  unique().on(table.supplierId, table.externalSku)
+]);
+
+// InventoryItem table
+export const inventoryItems = pgTable("inventory_items", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  supplierItemId: uuid("supplier_item_id").references(() => supplierItems.id).notNull(),
+  normalizedTitle: varchar("normalized_title", { length: 500 }).notNull(),
+  category: varchar("category", { length: 100 }),
+  tags: text("tags").array(),
+  sizeOptions: text("size_options").array(),
+  colorOptions: text("color_options").array(),
+  description: text("description"),
+  weight: decimal("weight", { precision: 8, scale: 2 }),
+  dimensionalWeight: decimal("dimensional_weight", { precision: 8, scale: 2 }),
+  duties: decimal("duties", { precision: 8, scale: 2 }),
+  platformFeesPct: decimal("platform_fees_pct", { precision: 5, scale: 2 }),
+  miscFees: decimal("misc_fees", { precision: 8, scale: 2 }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Inventory mapping - connects variants to preferred supplier sources
+// Product table
+export const products = pgTable("products", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  status: varchar("status", { length: 20 }).default("draft").notNull(), // draft, ready, published
+  title: varchar("title", { length: 500 }).notNull(),
+  slug: varchar("slug", { length: 255 }).notNull().unique(),
+  category: varchar("category", { length: 100 }),
+  tags: text("tags").array(),
+  description: text("description"),
+  heroImage: varchar("hero_image"),
+  gallery: text("gallery").array(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// ProductVariant table
+export const productVariants = pgTable("product_variants", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  productId: uuid("product_id").references(() => products.id).notNull(),
+  inventoryItemId: uuid("inventory_item_id").references(() => inventoryItems.id),
+  sku: varchar("sku", { length: 100 }).notNull(),
+  size: varchar("size", { length: 50 }),
+  color: varchar("color", { length: 50 }),
+  priceGHS: decimal("price_ghs", { precision: 10, scale: 2 }),
+  compareAtPriceGHS: decimal("compare_at_price_ghs", { precision: 10, scale: 2 }),
+  isActive: boolean("is_active").default(true),
+  attributes: jsonb("attributes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// InventoryMap table
 export const inventoryMaps = pgTable("inventory_maps", {
   id: uuid("id").defaultRandom().primaryKey(),
-  variantId: uuid("variant_id").references(() => variants.id, { onDelete: "cascade" }).notNull(),
-  supplierItemId: uuid("supplier_item_id").references(() => supplierItems.id, { onDelete: "cascade" }).notNull(),
-  isPreferred: boolean("is_preferred").default(false),
-  priority: integer("priority").default(1), // 1 = highest priority
+  variantId: uuid("variant_id").references(() => productVariants.id).notNull(),
+  supplierItemId: uuid("supplier_item_id").references(() => supplierItems.id).notNull(),
+  preferred: boolean("preferred").default(true),
   notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Stock policies for inventory management
-export const stockPolicies = pgTable("stock_policies", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  variantId: uuid("variant_id").references(() => variants.id, { onDelete: "cascade" }).notNull(),
-  policy: varchar("policy").default("managed"), // infinite, managed
-  lowStockThreshold: integer("low_stock_threshold").default(5),
-  maxStockLevel: integer("max_stock_level"),
-  reorderPoint: integer("reorder_point"),
-  reorderQuantity: integer("reorder_quantity"),
-  isActive: boolean("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Cost sheets for pricing calculations
+// CostSheet table
 export const costSheets = pgTable("cost_sheets", {
   id: uuid("id").defaultRandom().primaryKey(),
-  variantId: uuid("variant_id").references(() => variants.id, { onDelete: "cascade" }).notNull(),
-  
-  // Cost components
+  variantId: uuid("variant_id").references(() => productVariants.id).notNull(),
   supplierCost: decimal("supplier_cost", { precision: 10, scale: 2 }).notNull(),
-  supplierCurrency: varchar("supplier_currency").default("USD"),
-  fxRate: decimal("fx_rate", { precision: 10, scale: 6 }).default("1.0"),
-  shippingCost: decimal("shipping_cost", { precision: 10, scale: 2 }).default("0"),
-  dutiesTaxes: decimal("duties_taxes", { precision: 10, scale: 2 }).default("0"),
-  handlingFees: decimal("handling_fees", { precision: 10, scale: 2 }).default("0"),
-  miscCosts: decimal("misc_costs", { precision: 10, scale: 2 }).default("0"),
-  
-  // Computed values
-  landedCost: decimal("landed_cost", { precision: 10, scale: 2 }).notNull(),
-  
-  // Pricing rules
-  pricingMethod: varchar("pricing_method").default("multiplier"), // multiplier, margin, fixed
-  pricingValue: decimal("pricing_value", { precision: 10, scale: 2 }).default("1.5"),
-  
-  // Rounding rules
-  roundingRule: varchar("rounding_rule").default("none"), // none, nearest_99, nearest_95, nearest_50
-  
-  // Computed pricing
-  suggestedPrice: decimal("suggested_price", { precision: 10, scale: 2 }).notNull(),
-  actualPrice: decimal("actual_price", { precision: 10, scale: 2 }).notNull(),
-  margin: decimal("margin", { precision: 5, scale: 2 }), // percentage
-  profit: decimal("profit", { precision: 10, scale: 2 }),
-  
-  // Approval tracking
-  lastPriceChange: decimal("last_price_change", { precision: 5, scale: 2 }), // percentage change
-  requiresApproval: boolean("requires_approval").default(false),
-  approvedBy: varchar("approved_by").references(() => users.id),
-  approvedAt: timestamp("approved_at"),
-  
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Orders table
-export const orders = pgTable("orders", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  orderNumber: varchar("order_number", { length: 50 }).notNull().unique(),
-  userId: varchar("user_id").references(() => users.id),
-  email: varchar("email").notNull(),
-  firstName: varchar("first_name").notNull(),
-  lastName: varchar("last_name").notNull(),
-  phone: varchar("phone"),
-  
-  // Amounts
-  subtotal: decimal("subtotal", { precision: 10, scale: 2 }).notNull(),
-  shippingCost: decimal("shipping_cost", { precision: 10, scale: 2 }).default("0"),
-  tax: decimal("tax", { precision: 10, scale: 2 }).default("0"),
-  total: decimal("total", { precision: 10, scale: 2 }).notNull(),
-  
-  // Status tracking
-  status: varchar("status").default("pending"), // pending, paid, procuring, shipped, delivered, completed, cancelled
-  
-  // Addresses
-  shippingAddress: jsonb("shipping_address"),
-  billingAddress: jsonb("billing_address"),
-  
-  // Tracking
-  trackingNumber: varchar("tracking_number"),
-  
-  // Timestamps
-  paidAt: timestamp("paid_at"),
-  shippedAt: timestamp("shipped_at"),
-  deliveredAt: timestamp("delivered_at"),
-  completedAt: timestamp("completed_at"),
-  
-  notes: text("notes"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Order items table
-export const orderItems = pgTable("order_items", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  orderId: uuid("order_id").references(() => orders.id, { onDelete: "cascade" }).notNull(),
-  variantId: uuid("variant_id").references(() => variants.id).notNull(),
-  productName: varchar("product_name", { length: 255 }).notNull(),
-  variantName: varchar("variant_name", { length: 255 }),
-  sku: varchar("sku", { length: 100 }).notNull(),
-  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
-  quantity: integer("quantity").notNull(),
-  total: decimal("total", { precision: 10, scale: 2 }).notNull(),
+  supplierCurrency: varchar("supplier_currency", { length: 3 }).notNull(),
+  fxRateToGHS: decimal("fx_rate_to_ghs", { precision: 10, scale: 6 }).notNull(),
+  intlShipping: decimal("intl_shipping", { precision: 10, scale: 2 }).notNull(),
+  localShipping: decimal("local_shipping", { precision: 10, scale: 2 }).notNull(),
+  duties: decimal("duties", { precision: 10, scale: 2 }).notNull(),
+  platformFeesPct: decimal("platform_fees_pct", { precision: 5, scale: 2 }).notNull(),
+  miscFees: decimal("misc_fees", { precision: 10, scale: 2 }).notNull(),
+  pricingRule: varchar("pricing_rule", { length: 20 }).notNull(), // margin, multiplier, fixed
+  pricingArg: decimal("pricing_arg", { precision: 10, scale: 2 }).notNull(),
+  markdownPct: decimal("markdown_pct", { precision: 5, scale: 2 }).default("0.00"),
+  computed: jsonb("computed"), // stores computed values like landed cost, suggested price
+  version: integer("version").default(1).notNull(),
+  approvedBy: varchar("approved_by"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Payments table
-export const payments = pgTable("payments", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  orderId: uuid("order_id").references(() => orders.id, { onDelete: "cascade" }).notNull(),
-  paymentMethod: varchar("payment_method").notNull(), // paystack, flutterwave, stripe
-  paymentReference: varchar("payment_reference").notNull(),
-  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
-  currency: varchar("currency").default("GHS"),
-  status: varchar("status").default("pending"), // pending, successful, failed, refunded
-  gatewayResponse: jsonb("gateway_response"),
-  fees: decimal("fees", { precision: 10, scale: 2 }).default("0"),
-  paidAt: timestamp("paid_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Procurement orders table
+// ProcurementOrder table
 export const procurementOrders = pgTable("procurement_orders", {
   id: uuid("id").defaultRandom().primaryKey(),
-  poNumber: varchar("po_number", { length: 50 }).notNull().unique(),
-  orderId: uuid("order_id").references(() => orders.id).notNull(),
+  orderId: varchar("order_id"), // optional reference to customer order
   supplierId: uuid("supplier_id").references(() => suppliers.id).notNull(),
-  
-  // Amounts
-  totalCost: decimal("total_cost", { precision: 10, scale: 2 }).notNull(),
-  currency: varchar("currency").default("USD"),
-  
-  // Status and timing
-  status: varchar("status").default("pending"), // pending, sent, confirmed, received, cancelled
-  expectedDeliveryDate: timestamp("expected_delivery_date"),
-  actualDeliveryDate: timestamp("actual_delivery_date"),
-  
-  // Communication
-  emailSent: boolean("email_sent").default(false),
-  emailSentAt: timestamp("email_sent_at"),
-  pdfUrl: varchar("pdf_url"),
-  
+  status: varchar("status", { length: 20 }).default("queued").notNull(), // queued, sent, confirmed, shipped, received, cancelled
+  expectedShipDate: timestamp("expected_ship_date"),
+  expectedArrivalDate: timestamp("expected_arrival_date"),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Procurement items table
+// ProcurementItem table
 export const procurementItems = pgTable("procurement_items", {
   id: uuid("id").defaultRandom().primaryKey(),
-  procurementOrderId: uuid("procurement_order_id").references(() => procurementOrders.id, { onDelete: "cascade" }).notNull(),
-  orderItemId: uuid("order_item_id").references(() => orderItems.id).notNull(),
+  procurementOrderId: uuid("procurement_order_id").references(() => procurementOrders.id).notNull(),
   supplierItemId: uuid("supplier_item_id").references(() => supplierItems.id).notNull(),
-  
-  quantity: integer("quantity").notNull(),
+  qty: integer("qty").notNull(),
   unitCost: decimal("unit_cost", { precision: 10, scale: 2 }).notNull(),
-  totalCost: decimal("total_cost", { precision: 10, scale: 2 }).notNull(),
-  
-  specifications: jsonb("specifications"), // size, color, etc
-  createdAt: timestamp("created_at").defaultNow(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  actualShipDate: timestamp("actual_ship_date"),
+  actualArrivalDate: timestamp("actual_arrival_date"),
 });
 
-// Ledger entries for financial tracking
-export const ledgerEntries = pgTable("ledger_entries", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  
-  // Transaction details
-  transactionId: varchar("transaction_id").notNull(), // order ID, payment ID, etc
-  transactionType: varchar("transaction_type").notNull(), // sale, payment_fee, refund, procurement
-  
-  // Amounts
-  debit: decimal("debit", { precision: 10, scale: 2 }).default("0"),
-  credit: decimal("credit", { precision: 10, scale: 2 }).default("0"),
-  currency: varchar("currency").default("GHS"),
-  
-  // References
-  orderId: uuid("order_id").references(() => orders.id),
-  paymentId: uuid("payment_id").references(() => payments.id),
-  procurementOrderId: uuid("procurement_order_id").references(() => procurementOrders.id),
-  
-  // Metadata
-  description: text("description").notNull(),
-  category: varchar("category").notNull(), // revenue, cogs, fees, refunds
-  metadata: jsonb("metadata"),
-  
-  createdAt: timestamp("created_at").defaultNow(),
+// StockPolicy table
+export const stockPolicies = pgTable("stock_policies", {
+  variantId: uuid("variant_id").references(() => productVariants.id).primaryKey(),
+  policy: varchar("policy", { length: 20 }).default("infinite").notNull(), // infinite, managed
+  safetyDays: integer("safety_days").default(0).notNull(),
+  visibleStock: integer("visible_stock").default(0).notNull(),
 });
 
-// Audit log for tracking changes
-export const auditLogs = pgTable("audit_log_new", {
+// AuditLog table
+export const auditLogs = pgTable("audit_logs", {
   id: uuid("id").defaultRandom().primaryKey(),
-  userId: varchar("user_id").references(() => users.id),
-  action: varchar("action").notNull(),
-  entityType: varchar("entity_type").notNull(),
+  entity: varchar("entity", { length: 100 }).notNull(),
   entityId: varchar("entity_id").notNull(),
-  oldValues: jsonb("old_values"),
-  newValues: jsonb("new_values"),
-  metadata: jsonb("metadata"),
-  ipAddress: varchar("ip_address"),
-  userAgent: text("user_agent"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Settings table
-export const settings = pgTable("settings", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  key: varchar("key", { length: 100 }).notNull().unique(),
-  value: text("value").notNull(),
-  description: text("description"),
-  category: varchar("category").notNull(), // pricing, shipping, payment, general
-  dataType: varchar("data_type").default("string"), // string, number, boolean, json
-  updatedBy: varchar("updated_by").references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Cart table
-export const carts = pgTable("carts", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: varchar("user_id").references(() => users.id),
-  sessionId: varchar("session_id"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Cart items table
-export const cartItems = pgTable("cart_items", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  cartId: uuid("cart_id").references(() => carts.id, { onDelete: "cascade" }).notNull(),
-  variantId: uuid("variant_id").references(() => variants.id).notNull(),
-  quantity: integer("quantity").notNull().default(1),
-  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Wishlist table
-export const wishlists = pgTable("wishlists", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: varchar("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
-  productId: uuid("product_id").references(() => products.id, { onDelete: "cascade" }).notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Reviews table
-export const reviews = pgTable("reviews", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  productId: uuid("product_id").references(() => products.id, { onDelete: "cascade" }).notNull(),
-  orderId: uuid("order_id").references(() => orders.id, { onDelete: "cascade" }),
-  userId: varchar("user_id").references(() => users.id),
-  name: varchar("name", { length: 255 }).notNull(),
-  email: varchar("email").notNull(),
-  rating: integer("rating").notNull(), // 1-5
-  title: varchar("title", { length: 255 }),
-  comment: text("comment"),
-  isApproved: boolean("is_approved").default(false),
-  isVerifiedPurchase: boolean("is_verified_purchase").default(false),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Review requests table
-export const reviewRequests = pgTable("review_requests", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  orderId: uuid("order_id").references(() => orders.id, { onDelete: "cascade" }).notNull(),
-  userId: varchar("user_id").references(() => users.id),
-  email: varchar("email").notNull(),
-  status: varchar("status").default("pending"), // pending, sent, completed, expired
-  requestSentAt: timestamp("request_sent_at"),
-  reminderSentAt: timestamp("reminder_sent_at"),
-  reviewSubmittedAt: timestamp("review_submitted_at"),
-  expiresAt: timestamp("expires_at"),
-  createdAt: timestamp("created_at").defaultNow(),
+  action: varchar("action", { length: 100 }).notNull(),
+  before: jsonb("before"),
+  after: jsonb("after"),
+  userId: varchar("user_id"),
+  ts: timestamp("ts").defaultNow(),
 });
 
 // Relations
-export const usersRelations = relations(users, ({ many }) => ({
-  orders: many(orders),
-  wishlists: many(wishlists),
-  reviews: many(reviews),
-  carts: many(carts),
-  auditLogs: many(auditLogs),
-}));
-
-export const collectionsRelations = relations(collections, ({ many }) => ({
-  productCollections: many(productCollections),
-}));
-
-export const productsRelations = relations(products, ({ many }) => ({
-  variants: many(variants),
-  productCollections: many(productCollections),
-  wishlists: many(wishlists),
-  reviews: many(reviews),
-}));
-
-export const variantsRelations = relations(variants, ({ one, many }) => ({
-  product: one(products, {
-    fields: [variants.productId],
-    references: [products.id],
-  }),
-  inventoryMaps: many(inventoryMaps),
-  stockPolicies: many(stockPolicies),
-  costSheets: many(costSheets),
-  cartItems: many(cartItems),
-  orderItems: many(orderItems),
-}));
-
-export const productCollectionsRelations = relations(productCollections, ({ one }) => ({
-  product: one(products, {
-    fields: [productCollections.productId],
-    references: [products.id],
-  }),
-  collection: one(collections, {
-    fields: [productCollections.collectionId],
-    references: [collections.id],
-  }),
-}));
-
-export const suppliersRelations = relations(suppliers, ({ many }) => ({
+export const supplierRelations = relations(suppliers, ({ many }) => ({
   supplierItems: many(supplierItems),
   procurementOrders: many(procurementOrders),
 }));
 
-export const supplierItemsRelations = relations(supplierItems, ({ one, many }) => ({
+export const supplierItemRelations = relations(supplierItems, ({ one, many }) => ({
   supplier: one(suppliers, {
     fields: [supplierItems.supplierId],
     references: [suppliers.id],
   }),
+  inventoryItems: many(inventoryItems),
   inventoryMaps: many(inventoryMaps),
   procurementItems: many(procurementItems),
 }));
 
-export const inventoryMapsRelations = relations(inventoryMaps, ({ one }) => ({
-  variant: one(variants, {
+export const inventoryItemRelations = relations(inventoryItems, ({ one, many }) => ({
+  supplierItem: one(supplierItems, {
+    fields: [inventoryItems.supplierItemId],
+    references: [supplierItems.id],
+  }),
+  productVariants: many(productVariants),
+}));
+
+export const productRelations = relations(products, ({ many }) => ({
+  variants: many(productVariants),
+}));
+
+export const productVariantRelations = relations(productVariants, ({ one, many }) => ({
+  product: one(products, {
+    fields: [productVariants.productId],
+    references: [products.id],
+  }),
+  inventoryItem: one(inventoryItems, {
+    fields: [productVariants.inventoryItemId],
+    references: [inventoryItems.id],
+  }),
+  inventoryMaps: many(inventoryMaps),
+  costSheets: many(costSheets),
+  stockPolicy: one(stockPolicies, {
+    fields: [productVariants.id],
+    references: [stockPolicies.variantId],
+  }),
+}));
+
+export const inventoryMapRelations = relations(inventoryMaps, ({ one }) => ({
+  variant: one(productVariants, {
     fields: [inventoryMaps.variantId],
-    references: [variants.id],
+    references: [productVariants.id],
   }),
   supplierItem: one(supplierItems, {
     fields: [inventoryMaps.supplierItemId],
@@ -490,74 +263,25 @@ export const inventoryMapsRelations = relations(inventoryMaps, ({ one }) => ({
   }),
 }));
 
-export const stockPoliciesRelations = relations(stockPolicies, ({ one }) => ({
-  variant: one(variants, {
-    fields: [stockPolicies.variantId],
-    references: [variants.id],
-  }),
-}));
-
-export const costSheetsRelations = relations(costSheets, ({ one }) => ({
-  variant: one(variants, {
+export const costSheetRelations = relations(costSheets, ({ one }) => ({
+  variant: one(productVariants, {
     fields: [costSheets.variantId],
-    references: [variants.id],
+    references: [productVariants.id],
   }),
 }));
 
-export const ordersRelations = relations(orders, ({ one, many }) => ({
-  user: one(users, {
-    fields: [orders.userId],
-    references: [users.id],
-  }),
-  orderItems: many(orderItems),
-  payments: many(payments),
-  procurementOrders: many(procurementOrders),
-  ledgerEntries: many(ledgerEntries),
-  reviews: many(reviews),
-  reviewRequests: many(reviewRequests),
-}));
-
-export const orderItemsRelations = relations(orderItems, ({ one, many }) => ({
-  order: one(orders, {
-    fields: [orderItems.orderId],
-    references: [orders.id],
-  }),
-  variant: one(variants, {
-    fields: [orderItems.variantId],
-    references: [variants.id],
-  }),
-  procurementItems: many(procurementItems),
-}));
-
-export const paymentsRelations = relations(payments, ({ one, many }) => ({
-  order: one(orders, {
-    fields: [payments.orderId],
-    references: [orders.id],
-  }),
-  ledgerEntries: many(ledgerEntries),
-}));
-
-export const procurementOrdersRelations = relations(procurementOrders, ({ one, many }) => ({
-  order: one(orders, {
-    fields: [procurementOrders.orderId],
-    references: [orders.id],
-  }),
+export const procurementOrderRelations = relations(procurementOrders, ({ one, many }) => ({
   supplier: one(suppliers, {
     fields: [procurementOrders.supplierId],
     references: [suppliers.id],
   }),
-  procurementItems: many(procurementItems),
-  ledgerEntries: many(ledgerEntries),
+  items: many(procurementItems),
 }));
 
-export const procurementItemsRelations = relations(procurementItems, ({ one }) => ({
+export const procurementItemRelations = relations(procurementItems, ({ one }) => ({
   procurementOrder: one(procurementOrders, {
     fields: [procurementItems.procurementOrderId],
     references: [procurementOrders.id],
-  }),
-  orderItem: one(orderItems, {
-    fields: [procurementItems.orderItemId],
-    references: [orderItems.id],
   }),
   supplierItem: one(supplierItems, {
     fields: [procurementItems.supplierItemId],
@@ -565,186 +289,112 @@ export const procurementItemsRelations = relations(procurementItems, ({ one }) =
   }),
 }));
 
-export const ledgerEntriesRelations = relations(ledgerEntries, ({ one }) => ({
-  order: one(orders, {
-    fields: [ledgerEntries.orderId],
-    references: [orders.id],
-  }),
-  payment: one(payments, {
-    fields: [ledgerEntries.paymentId],
-    references: [payments.id],
-  }),
-  procurementOrder: one(procurementOrders, {
-    fields: [ledgerEntries.procurementOrderId],
-    references: [procurementOrders.id],
+export const stockPolicyRelations = relations(stockPolicies, ({ one }) => ({
+  variant: one(productVariants, {
+    fields: [stockPolicies.variantId],
+    references: [productVariants.id],
   }),
 }));
-
-export const cartsRelations = relations(carts, ({ one, many }) => ({
-  user: one(users, {
-    fields: [carts.userId],
-    references: [users.id],
-  }),
-  cartItems: many(cartItems),
-}));
-
-export const cartItemsRelations = relations(cartItems, ({ one }) => ({
-  cart: one(carts, {
-    fields: [cartItems.cartId],
-    references: [carts.id],
-  }),
-  variant: one(variants, {
-    fields: [cartItems.variantId],
-    references: [variants.id],
-  }),
-}));
-
-export const wishlistsRelations = relations(wishlists, ({ one }) => ({
-  user: one(users, {
-    fields: [wishlists.userId],
-    references: [users.id],
-  }),
-  product: one(products, {
-    fields: [wishlists.productId],
-    references: [products.id],
-  }),
-}));
-
-export const reviewsRelations = relations(reviews, ({ one }) => ({
-  product: one(products, {
-    fields: [reviews.productId],
-    references: [products.id],
-  }),
-  order: one(orders, {
-    fields: [reviews.orderId],
-    references: [orders.id],
-  }),
-  user: one(users, {
-    fields: [reviews.userId],
-    references: [users.id],
-  }),
-}));
-
-export const reviewRequestsRelations = relations(reviewRequests, ({ one }) => ({
-  order: one(orders, {
-    fields: [reviewRequests.orderId],
-    references: [orders.id],
-  }),
-  user: one(users, {
-    fields: [reviewRequests.userId],
-    references: [users.id],
-  }),
-}));
-
-// Type exports
-export type User = typeof users.$inferSelect;
-export type InsertUser = typeof users.$inferInsert;
-
-export type Collection = typeof collections.$inferSelect;
-export type InsertCollection = typeof collections.$inferInsert;
-
-export type Product = typeof products.$inferSelect;
-export type InsertProduct = typeof products.$inferInsert;
-
-export type Variant = typeof variants.$inferSelect;
-export type InsertVariant = typeof variants.$inferInsert;
-
-export type ProductCollection = typeof productCollections.$inferSelect;
-export type InsertProductCollection = typeof productCollections.$inferInsert;
-
-export type Supplier = typeof suppliers.$inferSelect;
-export type InsertSupplier = typeof suppliers.$inferInsert;
-
-export type SupplierItem = typeof supplierItems.$inferSelect;
-export type InsertSupplierItem = typeof supplierItems.$inferInsert;
-
-export type InventoryMap = typeof inventoryMaps.$inferSelect;
-export type InsertInventoryMap = typeof inventoryMaps.$inferInsert;
-
-export type StockPolicy = typeof stockPolicies.$inferSelect;
-export type InsertStockPolicy = typeof stockPolicies.$inferInsert;
-
-export type CostSheet = typeof costSheets.$inferSelect;
-export type InsertCostSheet = typeof costSheets.$inferInsert;
-
-export type Order = typeof orders.$inferSelect;
-export type InsertOrder = typeof orders.$inferInsert;
-
-export type OrderItem = typeof orderItems.$inferSelect;
-export type InsertOrderItem = typeof orderItems.$inferInsert;
-
-export type Payment = typeof payments.$inferSelect;
-export type InsertPayment = typeof payments.$inferInsert;
-
-export type ProcurementOrder = typeof procurementOrders.$inferSelect;
-export type InsertProcurementOrder = typeof procurementOrders.$inferInsert;
-
-export type ProcurementItem = typeof procurementItems.$inferSelect;
-export type InsertProcurementItem = typeof procurementItems.$inferInsert;
-
-export type LedgerEntry = typeof ledgerEntries.$inferSelect;
-export type InsertLedgerEntry = typeof ledgerEntries.$inferInsert;
-
-export type AuditLog = typeof auditLogs.$inferSelect;
-export type InsertAuditLog = typeof auditLogs.$inferInsert;
-
-export type Setting = typeof settings.$inferSelect;
-export type InsertSetting = typeof settings.$inferInsert;
-
-export type Cart = typeof carts.$inferSelect;
-export type InsertCart = typeof carts.$inferInsert;
-
-export type CartItem = typeof cartItems.$inferSelect;
-export type InsertCartItem = typeof cartItems.$inferInsert;
-
-export type Wishlist = typeof wishlists.$inferSelect;
-export type InsertWishlist = typeof wishlists.$inferInsert;
-
-export type Review = typeof reviews.$inferSelect;
-export type InsertReview = typeof reviews.$inferInsert;
-
-export type ReviewRequest = typeof reviewRequests.$inferSelect;
-export type InsertReviewRequest = typeof reviewRequests.$inferInsert;
 
 // Zod schemas for validation
-export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertProductSchema = createInsertSchema(products).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertVariantSchema = createInsertSchema(variants).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const insertOrderSchema = createInsertSchema(orders).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
 export const insertSupplierSchema = createInsertSchema(suppliers).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
 });
+export type InsertSupplier = z.infer<typeof insertSupplierSchema>;
+export type SelectSupplier = typeof suppliers.$inferSelect;
 
 export const insertSupplierItemSchema = createInsertSchema(supplierItems).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
 });
+export type InsertSupplierItem = z.infer<typeof insertSupplierItemSchema>;
+export type SelectSupplierItem = typeof supplierItems.$inferSelect;
 
-export const insertCostSheetSchema = createInsertSchema(costSheets).omit({
+export const insertInventoryItemSchema = createInsertSchema(inventoryItems).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
 });
+export type InsertInventoryItem = z.infer<typeof insertInventoryItemSchema>;
+export type SelectInventoryItem = typeof inventoryItems.$inferSelect;
+
+export const insertProductSchema = createInsertSchema(products).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertProduct = z.infer<typeof insertProductSchema>;
+export type SelectProduct = typeof products.$inferSelect;
+
+export const insertProductVariantSchema = createInsertSchema(productVariants).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertProductVariant = z.infer<typeof insertProductVariantSchema>;
+export type SelectProductVariant = typeof productVariants.$inferSelect;
+
+export const insertInventoryMapSchema = createInsertSchema(inventoryMaps).omit({
+  id: true,
+});
+export type InsertInventoryMap = z.infer<typeof insertInventoryMapSchema>;
+export type SelectInventoryMap = typeof inventoryMaps.$inferSelect;
+
+export const insertCostSheetSchema = createInsertSchema(costSheets).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertCostSheet = z.infer<typeof insertCostSheetSchema>;
+export type SelectCostSheet = typeof costSheets.$inferSelect;
+
+export const insertProcurementOrderSchema = createInsertSchema(procurementOrders).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertProcurementOrder = z.infer<typeof insertProcurementOrderSchema>;
+export type SelectProcurementOrder = typeof procurementOrders.$inferSelect;
+
+export const insertProcurementItemSchema = createInsertSchema(procurementItems).omit({
+  id: true,
+});
+export type InsertProcurementItem = z.infer<typeof insertProcurementItemSchema>;
+export type SelectProcurementItem = typeof procurementItems.$inferSelect;
+
+export const insertStockPolicySchema = createInsertSchema(stockPolicies);
+export type InsertStockPolicy = z.infer<typeof insertStockPolicySchema>;
+export type SelectStockPolicy = typeof stockPolicies.$inferSelect;
+
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
+  id: true,
+  ts: true,
+});
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+export type SelectAuditLog = typeof auditLogs.$inferSelect;
+
+// User schema (keep existing)
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+
+// Auth schemas
+export const loginUserSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+});
+export type LoginUser = z.infer<typeof loginUserSchema>;
+
+export const registerUserSchema = insertUserSchema.extend({
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+export type RegisterUser = z.infer<typeof registerUserSchema>;

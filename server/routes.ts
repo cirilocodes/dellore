@@ -3,10 +3,19 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { z } from "zod";
-import { insertProductSchema, insertUserSchema, insertSupplierSchema, insertOrderSchema, insertCollectionSchema } from "@shared/schema";
-import { paystackService } from "./paystack";
-import { productWorkflowService } from "./productWorkflow";
-import { costingEngineService } from "./costingEngine";
+import {
+  insertUserSchema,
+  insertSupplierSchema,
+  insertSupplierItemSchema,
+  insertInventoryItemSchema,
+  insertProductSchema,
+  insertProductVariantSchema,
+  insertCostSheetSchema,
+  insertProcurementOrderSchema,
+  insertProcurementItemSchema,
+  insertStockPolicySchema,
+  insertAuditLogSchema,
+} from "@shared/schema";
 
 // Authentication middleware
 function requireAuth(req: any, res: any, next: any) {
@@ -22,6 +31,40 @@ function requireAdmin(req: any, res: any, next: any) {
     return res.status(403).json({ message: "Admin access required" });
   }
   next();
+}
+
+// Costing calculation helper
+function calculateCosting(sheet: any) {
+  const landedCostGHS = 
+    (parseFloat(sheet.supplierCost) * parseFloat(sheet.fxRateToGHS)) +
+    parseFloat(sheet.intlShipping) +
+    parseFloat(sheet.localShipping) +
+    parseFloat(sheet.duties) +
+    (parseFloat(sheet.supplierCost) * parseFloat(sheet.fxRateToGHS) * parseFloat(sheet.platformFeesPct) / 100) +
+    parseFloat(sheet.miscFees);
+
+  let suggestedPrice: number;
+  switch (sheet.pricingRule) {
+    case 'margin':
+      suggestedPrice = landedCostGHS / (1 - parseFloat(sheet.pricingArg) / 100);
+      break;
+    case 'multiplier':
+      suggestedPrice = landedCostGHS * parseFloat(sheet.pricingArg);
+      break;
+    case 'fixed':
+      suggestedPrice = parseFloat(sheet.pricingArg);
+      break;
+    default:
+      suggestedPrice = landedCostGHS;
+  }
+
+  // Apply markdown
+  suggestedPrice = suggestedPrice * (1 - parseFloat(sheet.markdownPct || 0) / 100);
+
+  return {
+    landedCostGHS: parseFloat(landedCostGHS.toFixed(2)),
+    suggestedPrice: parseFloat(suggestedPrice.toFixed(2)),
+  };
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -42,147 +85,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Collections
-  app.get('/api/collections', async (req, res) => {
-    try {
-      const collections = await storage.getCollections();
-      res.json(collections);
-    } catch (error) {
-      console.error("Error fetching collections:", error);
-      res.status(500).json({ message: "Failed to fetch collections" });
-    }
-  });
-
-  app.post('/api/collections', requireAdmin, async (req, res) => {
-    try {
-      const validation = insertCollectionSchema.safeParse(req.body);
-      if (!validation.success) {
-        return res.status(400).json({ errors: validation.error.errors });
-      }
-      const collection = await storage.createCollection(validation.data);
-      res.status(201).json(collection);
-    } catch (error) {
-      console.error("Error creating collection:", error);
-      res.status(500).json({ message: "Failed to create collection" });
-    }
-  });
-
-  // Products
-  app.get('/api/products', async (req, res) => {
-    try {
-      const { collection, featured, limit = 50, offset = 0 } = req.query;
-      const products = await storage.getProducts({
-        collectionId: collection as string,
-        featured: featured === 'true',
-        limit: parseInt(limit as string),
-        offset: parseInt(offset as string),
-      });
-      res.json(products);
-    } catch (error) {
-      console.error("Error fetching products:", error);
-      res.status(500).json({ message: "Failed to fetch products" });
-    }
-  });
-
-  app.get('/api/products/:id', async (req, res) => {
-    try {
-      const product = await storage.getProduct(req.params.id);
-      if (!product) {
-        return res.status(404).json({ message: "Product not found" });
-      }
-      res.json(product);
-    } catch (error) {
-      console.error("Error fetching product:", error);
-      res.status(500).json({ message: "Failed to fetch product" });
-    }
-  });
-
-  app.post('/api/products', requireAdmin, async (req, res) => {
-    try {
-      const validation = insertProductSchema.safeParse(req.body);
-      if (!validation.success) {
-        return res.status(400).json({ errors: validation.error.errors });
-      }
-      const product = await storage.createProduct(validation.data);
-      res.status(201).json(product);
-    } catch (error) {
-      console.error("Error creating product:", error);
-      res.status(500).json({ message: "Failed to create product" });
-    }
-  });
-
-  // Get variants for a product
-  app.get('/api/variants/:productId', async (req, res) => {
-    try {
-      const variants = await storage.getVariants(req.params.productId);
-      res.json(variants);
-    } catch (error) {
-      console.error("Error fetching variants:", error);
-      res.status(500).json({ message: "Failed to fetch variants" });
-    }
-  });
-
-  // Orders
-  app.get('/api/orders', requireAuth, async (req, res) => {
-    try {
-      const orders = await storage.getUserOrders(req.user.id);
-      res.json(orders);
-    } catch (error) {
-      console.error("Error fetching orders:", error);
-      res.status(500).json({ message: "Failed to fetch orders" });
-    }
-  });
-
-  app.post('/api/orders', requireAuth, async (req, res) => {
-    try {
-      const validation = insertOrderSchema.safeParse({
-        ...req.body,
-        userId: req.user.id,
-      });
-      if (!validation.success) {
-        return res.status(400).json({ errors: validation.error.errors });
-      }
-      const order = await storage.createOrder(validation.data);
-      res.status(201).json(order);
-    } catch (error) {
-      console.error("Error creating order:", error);
-      res.status(500).json({ message: "Failed to create order" });
-    }
-  });
-
-  // Cart
-  app.get('/api/cart', async (req, res) => {
-    try {
-      const cart = await storage.getCart(req.user?.id, req.sessionID);
-      res.json(cart || { items: [] });
-    } catch (error) {
-      console.error("Error fetching cart:", error);
-      res.status(500).json({ message: "Failed to fetch cart" });
-    }
-  });
-
-  app.post('/api/cart/items', async (req, res) => {
-    try {
-      const { productId, variantId, quantity } = req.body;
-      await storage.addToCart(req.user?.id, req.sessionID, productId, variantId, quantity);
-      res.json({ message: "Item added to cart" });
-    } catch (error) {
-      console.error("Error adding to cart:", error);
-      res.status(500).json({ message: "Failed to add item to cart" });
-    }
-  });
-
-  // Admin stats
-  app.get('/api/admin/stats', requireAdmin, async (req, res) => {
-    try {
-      const stats = await storage.getAdminStats();
-      res.json(stats);
-    } catch (error) {
-      console.error("Error fetching admin stats:", error);
-      res.status(500).json({ message: "Failed to fetch stats" });
-    }
-  });
-
   // Suppliers
   app.get('/api/suppliers', requireAdmin, async (req, res) => {
     try {
@@ -196,11 +98,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/suppliers', requireAdmin, async (req, res) => {
     try {
-      const validation = insertSupplierSchema.safeParse(req.body);
-      if (!validation.success) {
-        return res.status(400).json({ errors: validation.error.errors });
-      }
-      const supplier = await storage.createSupplier(validation.data);
+      const validatedData = insertSupplierSchema.parse(req.body);
+      const supplier = await storage.createSupplier(validatedData);
+      
+      // Log audit trail
+      await storage.createAuditLog({
+        entity: 'supplier',
+        entityId: supplier.id,
+        action: 'create',
+        before: null,
+        after: supplier,
+        userId: req.user?.id,
+      });
+      
       res.status(201).json(supplier);
     } catch (error) {
       console.error("Error creating supplier:", error);
@@ -208,193 +118,266 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Wishlist
-  app.get('/api/wishlist', requireAuth, async (req, res) => {
+  app.put('/api/suppliers/:id', requireAdmin, async (req, res) => {
     try {
-      const wishlist = await storage.getWishlist(req.user.id);
-      res.json(wishlist);
-    } catch (error) {
-      console.error("Error fetching wishlist:", error);
-      res.status(500).json({ message: "Failed to fetch wishlist" });
-    }
-  });
+      const { id } = req.params;
+      const before = await storage.getSupplier(id);
+      if (!before) {
+        return res.status(404).json({ message: "Supplier not found" });
+      }
 
-  app.post('/api/wishlist', requireAuth, async (req, res) => {
-    try {
-      const { productId } = req.body;
-      await storage.addToWishlist(req.user.id, productId);
-      res.json({ message: "Added to wishlist" });
-    } catch (error) {
-      console.error("Error adding to wishlist:", error);
-      res.status(500).json({ message: "Failed to add to wishlist" });
-    }
-  });
-
-  // Featured products
-  app.get('/api/featured-products', async (req, res) => {
-    try {
-      const featuredProducts = await storage.getFeaturedProducts();
-      res.json(featuredProducts);
-    } catch (error) {
-      console.error("Error fetching featured products:", error);
-      res.status(500).json({ message: "Failed to fetch featured products" });
-    }
-  });
-
-  // Product Workflow endpoints
-  app.post('/api/admin/products/:id/validate', requireAdmin, async (req, res) => {
-    try {
-      const { status } = req.body;
-      const productId = req.params.id;
+      const validatedData = insertSupplierSchema.partial().parse(req.body);
+      const supplier = await storage.updateSupplier(id, validatedData);
       
-      if (status === 'ready') {
-        const validation = await productWorkflowService.validateProductForReady(productId);
-        res.json(validation);
-      } else if (status === 'published') {
-        const validation = await productWorkflowService.validateProductForPublish(productId);
-        res.json(validation);
-      } else {
-        res.status(400).json({ message: "Invalid status for validation" });
-      }
-    } catch (error) {
-      console.error("Error validating product:", error);
-      res.status(500).json({ message: "Failed to validate product" });
-    }
-  });
-
-  app.post('/api/admin/products/:id/mark-ready', requireAdmin, async (req, res) => {
-    try {
-      const result = await productWorkflowService.markProductReady(req.params.id);
-      if (result.success) {
-        res.json(result);
-      } else {
-        res.status(400).json(result);
-      }
-    } catch (error) {
-      console.error("Error marking product ready:", error);
-      res.status(500).json({ message: "Failed to mark product ready" });
-    }
-  });
-
-  app.post('/api/admin/products/:id/publish', requireAdmin, async (req, res) => {
-    try {
-      const result = await productWorkflowService.publishProduct(req.params.id);
-      if (result.success) {
-        res.json(result);
-      } else {
-        res.status(400).json(result);
-      }
-    } catch (error) {
-      console.error("Error publishing product:", error);
-      res.status(500).json({ message: "Failed to publish product" });
-    }
-  });
-
-  // Variant management with SKU
-  app.post('/api/admin/products/:id/variants', requireAdmin, async (req, res) => {
-    try {
-      const { size, color, price, compareAtPrice, stockQuantity } = req.body;
-      const result = await productWorkflowService.createVariantWithSku(req.params.id, {
-        size,
-        color,
-        price: parseFloat(price),
-        compareAtPrice: compareAtPrice ? parseFloat(compareAtPrice) : undefined,
-        stockQuantity: stockQuantity || 0
+      // Log audit trail
+      await storage.createAuditLog({
+        entity: 'supplier',
+        entityId: supplier.id,
+        action: 'update',
+        before,
+        after: supplier,
+        userId: req.user?.id,
       });
       
-      if (result.success) {
-        res.status(201).json(result);
-      } else {
-        res.status(400).json(result);
-      }
+      res.json(supplier);
     } catch (error) {
-      console.error("Error creating variant:", error);
-      res.status(500).json({ message: "Failed to create variant" });
+      console.error("Error updating supplier:", error);
+      res.status(500).json({ message: "Failed to update supplier" });
     }
   });
 
-  app.put('/api/admin/variants/:id/sku', requireAdmin, async (req, res) => {
+  // SupplierItems
+  app.get('/api/supplier-items', requireAdmin, async (req, res) => {
     try {
-      const { sku } = req.body;
-      const result = await productWorkflowService.updateVariantSku(req.params.id, sku);
+      const supplierId = req.query.supplierId as string;
+      const items = await storage.getSupplierItems(supplierId);
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching supplier items:", error);
+      res.status(500).json({ message: "Failed to fetch supplier items" });
+    }
+  });
+
+  app.post('/api/supplier-items', requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertSupplierItemSchema.parse(req.body);
+      const item = await storage.createSupplierItem(validatedData);
       
-      if (result.success) {
-        res.json(result);
-      } else {
-        res.status(400).json(result);
+      // Log audit trail
+      await storage.createAuditLog({
+        entity: 'supplier_item',
+        entityId: item.id,
+        action: 'create',
+        before: null,
+        after: item,
+        userId: req.user?.id,
+      });
+      
+      res.status(201).json(item);
+    } catch (error) {
+      console.error("Error creating supplier item:", error);
+      res.status(500).json({ message: "Failed to create supplier item" });
+    }
+  });
+
+  app.put('/api/supplier-items/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const before = await storage.getSupplierItem(id);
+      if (!before) {
+        return res.status(404).json({ message: "Supplier item not found" });
       }
+
+      const validatedData = insertSupplierItemSchema.partial().parse(req.body);
+      const item = await storage.updateSupplierItem(id, validatedData);
+      
+      // Log audit trail for cost changes
+      if (validatedData.baseCost && validatedData.baseCost !== before.baseCost) {
+        await storage.createAuditLog({
+          entity: 'supplier_item',
+          entityId: item.id,
+          action: 'cost_update',
+          before: { baseCost: before.baseCost },
+          after: { baseCost: item.baseCost },
+          userId: req.user?.id,
+        });
+      }
+      
+      res.json(item);
     } catch (error) {
-      console.error("Error updating variant SKU:", error);
-      res.status(500).json({ message: "Failed to update SKU" });
+      console.error("Error updating supplier item:", error);
+      res.status(500).json({ message: "Failed to update supplier item" });
     }
   });
 
-  // Costing Engine endpoints
-  app.post('/api/admin/variants/:id/calculate-costs', requireAdmin, async (req, res) => {
+  // InventoryItems
+  app.get('/api/inventory-items', requireAdmin, async (req, res) => {
     try {
-      const {
-        supplierCost,
-        supplierCurrency,
-        fxRate,
-        shippingCost,
-        dutiesTaxes,
-        handlingFees,
-        miscCosts,
-        pricingMethod,
-        pricingValue,
-        roundingRule
-      } = req.body;
-
-      const calculation = await costingEngineService.calculateCosts({
-        variantId: req.params.id,
-        supplierCost: parseFloat(supplierCost),
-        supplierCurrency,
-        fxRate: fxRate ? parseFloat(fxRate) : undefined,
-        shippingCost: shippingCost ? parseFloat(shippingCost) : undefined,
-        dutiesTaxes: dutiesTaxes ? parseFloat(dutiesTaxes) : undefined,
-        handlingFees: handlingFees ? parseFloat(handlingFees) : undefined,
-        miscCosts: miscCosts ? parseFloat(miscCosts) : undefined,
-        pricingMethod,
-        pricingValue: pricingValue ? parseFloat(pricingValue) : undefined,
-        roundingRule
-      });
-
-      res.json(calculation);
+      const items = await storage.getInventoryItems();
+      res.json(items);
     } catch (error) {
-      console.error("Error calculating costs:", error);
-      res.status(500).json({ message: "Failed to calculate costs" });
+      console.error("Error fetching inventory items:", error);
+      res.status(500).json({ message: "Failed to fetch inventory items" });
     }
   });
 
-  app.post('/api/admin/variants/:id/cost-sheet', requireAdmin, async (req, res) => {
+  app.post('/api/inventory-items', requireAdmin, async (req, res) => {
     try {
-      const {
-        supplierCost,
-        supplierCurrency,
-        fxRate,
-        shippingCost,
-        dutiesTaxes,
-        handlingFees,
-        miscCosts,
-        pricingMethod,
-        pricingValue,
-        roundingRule
-      } = req.body;
-
-      const costSheet = await costingEngineService.createOrUpdateCostSheet({
-        variantId: req.params.id,
-        supplierCost: parseFloat(supplierCost),
-        supplierCurrency,
-        fxRate: fxRate ? parseFloat(fxRate) : undefined,
-        shippingCost: shippingCost ? parseFloat(shippingCost) : undefined,
-        dutiesTaxes: dutiesTaxes ? parseFloat(dutiesTaxes) : undefined,
-        handlingFees: handlingFees ? parseFloat(handlingFees) : undefined,
-        miscCosts: miscCosts ? parseFloat(miscCosts) : undefined,
-        pricingMethod,
-        pricingValue: pricingValue ? parseFloat(pricingValue) : undefined,
-        roundingRule
+      const validatedData = insertInventoryItemSchema.parse(req.body);
+      const item = await storage.createInventoryItem(validatedData);
+      
+      // Log audit trail
+      await storage.createAuditLog({
+        entity: 'inventory_item',
+        entityId: item.id,
+        action: 'create',
+        before: null,
+        after: item,
+        userId: req.user?.id,
       });
+      
+      res.status(201).json(item);
+    } catch (error) {
+      console.error("Error creating inventory item:", error);
+      res.status(500).json({ message: "Failed to create inventory item" });
+    }
+  });
 
+  // Products
+  app.get('/api/products', async (req, res) => {
+    try {
+      const status = req.query.status as string;
+      const products = await storage.getProducts(status ? { status } : undefined);
+      res.json(products);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      res.status(500).json({ message: "Failed to fetch products" });
+    }
+  });
+
+  app.post('/api/products', requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertProductSchema.parse(req.body);
+      const product = await storage.createProduct(validatedData);
+      
+      // Log audit trail
+      await storage.createAuditLog({
+        entity: 'product',
+        entityId: product.id,
+        action: 'create',
+        before: null,
+        after: product,
+        userId: req.user?.id,
+      });
+      
+      res.status(201).json(product);
+    } catch (error) {
+      console.error("Error creating product:", error);
+      res.status(500).json({ message: "Failed to create product" });
+    }
+  });
+
+  app.put('/api/products/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const before = await storage.getProduct(id);
+      if (!before) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+
+      const validatedData = insertProductSchema.partial().parse(req.body);
+      const product = await storage.updateProduct(id, validatedData);
+      
+      // Log audit trail
+      await storage.createAuditLog({
+        entity: 'product',
+        entityId: product.id,
+        action: 'update',
+        before,
+        after: product,
+        userId: req.user?.id,
+      });
+      
+      res.json(product);
+    } catch (error) {
+      console.error("Error updating product:", error);
+      res.status(500).json({ message: "Failed to update product" });
+    }
+  });
+
+  // ProductVariants
+  app.get('/api/products/:productId/variants', requireAdmin, async (req, res) => {
+    try {
+      const { productId } = req.params;
+      const variants = await storage.getProductVariants(productId);
+      res.json(variants);
+    } catch (error) {
+      console.error("Error fetching product variants:", error);
+      res.status(500).json({ message: "Failed to fetch product variants" });
+    }
+  });
+
+  app.post('/api/product-variants', requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertProductVariantSchema.parse(req.body);
+      const variant = await storage.createProductVariant(validatedData);
+      
+      // Log audit trail
+      await storage.createAuditLog({
+        entity: 'product_variant',
+        entityId: variant.id,
+        action: 'create',
+        before: null,
+        after: variant,
+        userId: req.user?.id,
+      });
+      
+      res.status(201).json(variant);
+    } catch (error) {
+      console.error("Error creating product variant:", error);
+      res.status(500).json({ message: "Failed to create product variant" });
+    }
+  });
+
+  // CostSheets
+  app.get('/api/variants/:variantId/cost-sheets', requireAdmin, async (req, res) => {
+    try {
+      const { variantId } = req.params;
+      const costSheets = await storage.getCostSheets(variantId);
+      res.json(costSheets);
+    } catch (error) {
+      console.error("Error fetching cost sheets:", error);
+      res.status(500).json({ message: "Failed to fetch cost sheets" });
+    }
+  });
+
+  app.post('/api/cost-sheets', requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertCostSheetSchema.parse(req.body);
+      
+      // Calculate costing
+      const computed = calculateCosting(validatedData);
+      
+      // Get latest version for this variant
+      const existing = await storage.getCostSheets(validatedData.variantId);
+      const version = existing.length > 0 ? Math.max(...existing.map(c => c.version)) + 1 : 1;
+      
+      const costSheet = await storage.createCostSheet({
+        ...validatedData,
+        computed,
+        version,
+      });
+      
+      // Log audit trail for cost changes
+      await storage.createAuditLog({
+        entity: 'cost_sheet',
+        entityId: costSheet.id,
+        action: 'create',
+        before: null,
+        after: costSheet,
+        userId: req.user?.id,
+      });
+      
       res.status(201).json(costSheet);
     } catch (error) {
       console.error("Error creating cost sheet:", error);
@@ -402,38 +385,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/variants/:id/cost-breakdown', requireAdmin, async (req, res) => {
+  // ProcurementOrders
+  app.get('/api/procurement-orders', requireAdmin, async (req, res) => {
     try {
-      const breakdown = await costingEngineService.getCostBreakdown(req.params.id);
-      if (!breakdown) {
-        return res.status(404).json({ message: "Cost sheet not found" });
+      const orders = await storage.getProcurementOrders();
+      res.json(orders);
+    } catch (error) {
+      console.error("Error fetching procurement orders:", error);
+      res.status(500).json({ message: "Failed to fetch procurement orders" });
+    }
+  });
+
+  app.post('/api/procurement-orders', requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertProcurementOrderSchema.parse(req.body);
+      const order = await storage.createProcurementOrder(validatedData);
+      
+      // Log audit trail
+      await storage.createAuditLog({
+        entity: 'procurement_order',
+        entityId: order.id,
+        action: 'create',
+        before: null,
+        after: order,
+        userId: req.user?.id,
+      });
+      
+      res.status(201).json(order);
+    } catch (error) {
+      console.error("Error creating procurement order:", error);
+      res.status(500).json({ message: "Failed to create procurement order" });
+    }
+  });
+
+  app.put('/api/procurement-orders/:id/status', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      
+      if (!['queued', 'sent', 'confirmed', 'shipped', 'received', 'cancelled'].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
       }
-      res.json(breakdown);
+
+      const before = await storage.getProcurementOrder(id);
+      if (!before) {
+        return res.status(404).json({ message: "Procurement order not found" });
+      }
+
+      const order = await storage.updateProcurementOrder(id, { status });
+      
+      // Handle status transitions
+      if (status === 'received') {
+        // TODO: Implement procurement automation logic:
+        // 1. Update SupplierItem.baseCost if unitCost differs
+        // 2. Create new CostSheet versions for linked variants
+        // 3. Update lead time intelligence
+        // 4. Update StockPolicy if managed
+      }
+      
+      // Log audit trail
+      await storage.createAuditLog({
+        entity: 'procurement_order',
+        entityId: order.id,
+        action: 'status_change',
+        before: { status: before.status },
+        after: { status: order.status },
+        userId: req.user?.id,
+      });
+      
+      res.json(order);
     } catch (error) {
-      console.error("Error getting cost breakdown:", error);
-      res.status(500).json({ message: "Failed to get cost breakdown" });
+      console.error("Error updating procurement order status:", error);
+      res.status(500).json({ message: "Failed to update procurement order status" });
     }
   });
 
-  app.post('/api/admin/cost-sheets/:id/approve', requireAdmin, async (req, res) => {
+  // Admin dashboard stats
+  app.get('/api/admin/stats', requireAdmin, async (req, res) => {
     try {
-      const costSheet = await costingEngineService.approvePriceChange(req.params.id, req.user.id);
-      res.json(costSheet);
+      const suppliers = await storage.getSuppliers();
+      const supplierItems = await storage.getSupplierItems();
+      const inventoryItems = await storage.getInventoryItems();
+      const products = await storage.getProducts();
+      const procurementOrders = await storage.getProcurementOrders();
+
+      res.json({
+        suppliers: suppliers.length,
+        supplierItems: supplierItems.length,
+        inventoryItems: inventoryItems.length,
+        products: products.length,
+        procurementOrders: procurementOrders.length,
+      });
     } catch (error) {
-      console.error("Error approving price change:", error);
-      res.status(500).json({ message: "Failed to approve price change" });
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ message: "Failed to fetch admin stats" });
     }
   });
 
-  // Payment webhook (placeholder for now)
-  app.post('/api/webhooks/paystack', async (req, res) => {
-    try {
-      // TODO: Implement Paystack webhook verification and order processing
-      res.status(200).json({ message: "Webhook received" });
-    } catch (error) {
-      console.error("Error processing webhook:", error);
-      res.status(500).json({ message: "Webhook processing failed" });
-    }
+  // Temporary endpoint for accessing inventory schemas
+  app.get('/api/inventory/schemas', requireAdmin, async (req, res) => {
+    res.json({
+      supplier: insertSupplierSchema.shape,
+      supplierItem: insertSupplierItemSchema.shape,
+      inventoryItem: insertInventoryItemSchema.shape,
+      product: insertProductSchema.shape,
+      productVariant: insertProductVariantSchema.shape,
+    });
   });
 
   const httpServer = createServer(app);

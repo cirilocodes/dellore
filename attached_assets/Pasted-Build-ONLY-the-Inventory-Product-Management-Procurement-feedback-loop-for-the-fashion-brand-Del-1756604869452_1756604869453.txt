@@ -1,0 +1,74 @@
+Build ONLY the Inventory + Product Management + Procurement feedback loop for the fashion brand “Dellore”.
+NO Google Sheets or external files. Admin is the single source of truth.
+
+Scope:
+- Manual inventory creation and editing (suppliers, source items, inventory items)
+- Product drafts created from inventory, then published
+- Procurement events automatically update inventory, costing, and lead-time intelligence
+
+Data model (Prisma; names can vary but keep fields):
+Supplier(id, name unique, url?, contactName?, email?, phone?, leadTimeDays?, notes, createdAt, updatedAt)
+SupplierItem(id, supplierId, externalSku, title, url?, baseCost, currency, defaultIntlShipping?, defaultLocalShipping?, imageUrls string[], options Json?, lastVerifiedAt, UNIQUE(supplierId, externalSku))
+InventoryItem(id, supplierItemId, normalizedTitle, category?, tags string[], sizeOptions string[], colorOptions string[], description?, weight?, dimensionalWeight?, duties?, platformFeesPct?, miscFees?, createdAt, updatedAt)
+Product(id, status: 'draft'|'ready'|'published', title, slug, category?, tags string[], description?, heroImage?, gallery string[], createdAt, updatedAt)
+ProductVariant(id, productId, inventoryItemId?, sku, size?, color?, priceGHS?, compareAtPriceGHS?, isActive boolean default true, attributes Json?, createdAt, updatedAt)
+InventoryMap(id, variantId, supplierItemId, preferred boolean default true, notes?)
+CostSheet(id, variantId, supplierCost, supplierCurrency, fxRateToGHS, intlShipping, localShipping, duties, platformFeesPct, miscFees, pricingRule: 'margin'|'multiplier'|'fixed', pricingArg, markdownPct, computed Json, version, approvedBy?, createdAt)
+ProcurementOrder(id, orderId?, supplierId, status: 'queued'|'sent'|'confirmed'|'shipped'|'received'|'cancelled', expectedShipDate?, expectedArrivalDate?, notes?, createdAt, updatedAt)
+ProcurementItem(id, procurementOrderId, supplierItemId, qty, unitCost, currency, actualShipDate?, actualArrivalDate?)
+StockPolicy(variantId, policy: 'infinite'|'managed', safetyDays int, visibleStock int)
+AuditLog(entity, entityId, action, before Json, after Json, userId, ts)
+
+Behavior:
+1) Manual Inventory:
+   - Admin can add/edit Supplier, SupplierItem, and InventoryItem by hand.
+   - Support image upload for SupplierItem/InventoryItem; store multiple image URLs.
+   - InventoryItem can list sizes/colors; later used to generate variants.
+
+2) Create Product from Inventory (draft → ready → publish):
+   - From an InventoryItem, open a wizard:
+     * Basics: title/slug/category/tags/description (prefill from InventoryItem; editable)
+     * Variants: auto-generate size×color matrix; generate SKUs via rule DLR-{slug}-{COLOR}-{SIZE}-{shortHash}; SKUs must be editable and unique per product; “Regenerate SKUs” button.
+     * Images: preload from InventoryItem.imageUrls; allow uploads; pick hero and reorder.
+     * Costing: create CostSheet per variant with fields below; live compute “landed” and “suggested price”.
+     * Validate → mark status='ready'; then “Publish” flips to 'published'.
+   - Costing formulas:
+     landedCostGHS = (supplierCost * fxRateToGHS) + intlShipping + localShipping + duties + (supplierCost*fxRateToGHS*platformFeesPct/100) + miscFees
+     suggestedPrice (by rule):
+       - margin: landed / (1 - pricingArg/100)
+       - multiplier: landed * pricingArg
+       - fixed: pricingArg
+     After suggested price, apply markdownPct; apply rounding mode (.99/.95/none) from settings.
+   - If price change >10% since last published version, set pricePending approval flag; block publish until approved.
+
+3) Procurement → Automatic Inventory updates:
+   - When a Product with InventoryMap is ordered and paid (handled elsewhere), the system creates ProcurementOrder(s) grouped by supplier, with ProcurementItem rows.
+   - On ProcurementOrder status transitions:
+     * 'confirmed': update Supplier.leadTimeDays if provided; write AuditLog.
+     * 'shipped': store actualShipDate for analytics.
+     * 'received': 
+        - Update SupplierItem.baseCost if unitCost differs (write old/new to AuditLog).
+        - Create a new CostSheet version for linked variants with supplierCost=unitCost and recompute landed/suggested prices using current fx & fees.
+        - Recalculate recommended visible lead time: moving average of (actualArrivalDate - orderPaidDate) + safetyDays; store in StockPolicy or a lead-time stat table.
+        - If policy='managed', increment visibleStock by received qty; if 'infinite', leave stock but update lead-time messaging.
+        - Notify admin if margin drops below threshold after recompute; flag pricePending if >10% change.
+   - Procurement emails/PO PDFs optional; not required here.
+
+4) Inventory view (admin):
+   - Grid with inline editing: SupplierItems and InventoryItems (copy/paste, filter/sort, CSV export).
+   - Actions: Create Product Draft, Recompute Costs, View Cost History (versions), Set Preferred Source (InventoryMap).
+
+5) Safeguards:
+   - Zod validation on all writes.
+   - All money-impacting changes (cost, price, duties, fees) must write to AuditLog with before/after.
+   - Idempotent recompute; no duplicate variants or mappings.
+
+Acceptance:
+- I can manually create suppliers, supplier items, and inventory items; upload images.
+- I can create a product draft from an inventory item, auto-generate variants and editable SKUs, set costs, validate, and publish.
+- When a ProcurementOrder for a supplier item is received with a different unitCost or timing:
+  * SupplierItem and CostSheet version update automatically,
+  * Variant prices are recomputed with approvals as needed,
+  * Lead-time intelligence updates (used for customer ETA display),
+  * StockPolicy updates if managed; infinite policy leaves stock but updates ETA.
+- Inventory, costing, and procurement remain consistent with full AuditLog trails.
