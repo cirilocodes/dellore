@@ -51,10 +51,10 @@ export function HeroBrand() {
           <Button 
             variant="outline"
             className="btn-outline text-lg h-14 px-12"
-            data-testid="button-our-story"
-            onClick={scrollToNext}
+            data-testid="button-sign-in"
+            onClick={() => window.location.href = '/auth'}
           >
-            Our Story
+            Sign In
           </Button>
         </div>
       </div>

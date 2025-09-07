@@ -162,7 +162,7 @@ export function Navigation() {
                 size="sm" 
                 className="hover:bg-gray-100 text-black"
                 data-testid="button-login"
-                onClick={() => window.location.href = '/login'}
+                onClick={() => window.location.href = '/auth'}
               >
                 <User className="w-5 h-5" />
               </Button>
