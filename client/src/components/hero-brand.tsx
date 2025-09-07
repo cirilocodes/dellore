@@ -19,15 +19,6 @@ export function HeroBrand() {
     >
       {/* Hero Content */}
       <div className="max-w-6xl mx-auto px-6 text-center">
-        {/* Logo */}
-        <div className="scale-in mb-16">
-          <img 
-            src="/logo-wordmark.svg" 
-            alt="Dellore" 
-            className="h-16 md:h-20 mx-auto text-black"
-            data-testid="logo-wordmark"
-          />
-        </div>
 
         {/* Main Headline */}
         <div className="fade-in-up mb-12">
