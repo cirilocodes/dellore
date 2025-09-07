@@ -125,13 +125,40 @@
     background: linear-gradient(135deg, var(--dellore-warm-taupe) 0%, var(--dellore-matte-black) 100%);
   }
   
-  .luxe-glow {
-    box-shadow: 0 0 30px rgba(215, 180, 140, 0.3);
-    transition: all 0.3s ease;
+  /* Paint splash background effects */
+  .paint-splash-bg {
+    position: relative;
+    background: var(--dellore-soft-beige);
   }
   
-  .luxe-glow:hover {
-    box-shadow: 0 0 50px rgba(215, 180, 140, 0.5);
+  .paint-splash-bg::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+      radial-gradient(ellipse 800px 600px at 20% 30%, var(--dellore-champagne-gold) 0%, transparent 50%),
+      radial-gradient(ellipse 600px 400px at 80% 70%, var(--dellore-warm-taupe) 0%, transparent 50%),
+      radial-gradient(ellipse 400px 300px at 50% 50%, var(--dellore-champagne-gold) 0%, transparent 60%);
+    opacity: 0.6;
+    filter: blur(2px);
+  }
+  
+  .paint-splash-bg::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+      radial-gradient(circle 300px at 10% 80%, var(--dellore-warm-taupe) 0%, transparent 40%),
+      radial-gradient(circle 200px at 90% 20%, var(--dellore-champagne-gold) 0%, transparent 50%),
+      radial-gradient(circle 250px at 60% 90%, var(--dellore-warm-taupe) 0%, transparent 45%);
+    opacity: 0.4;
+    filter: blur(4px);
   }
 
   /* Diamond accent for brand logo */
@@ -169,139 +196,72 @@
 }
 
 @layer utilities {
-  /* Sophisticated scroll animations */
-  .animate-fade-in-up {
-    animation: fadeInUp 1s ease-out forwards;
-    opacity: 0;
-    transform: translateY(40px);
-  }
-  
-  .animate-fade-in-left {
-    animation: fadeInLeft 1.2s ease-out forwards;
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-  
-  .animate-fade-in-right {
-    animation: fadeInRight 1.2s ease-out forwards;
-    opacity: 0;
-    transform: translateX(40px);
-  }
-  
-  .animate-scale-in {
-    animation: scaleIn 1s ease-out forwards;
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  
-  .animate-luxe-glow {
-    animation: luxeGlow 3s ease-in-out infinite;
-  }
-  
-  .animate-float-gentle {
-    animation: floatGentle 4s ease-in-out infinite;
-  }
-  
-  .animate-text-shimmer {
-    animation: textShimmer 2.5s ease-in-out infinite;
-    background: linear-gradient(90deg, var(--dellore-matte-black), var(--dellore-warm-taupe), var(--dellore-matte-black));
-    background-size: 200% 100%;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  
-  /* Stagger animations with longer delays for sophistication */
-  .stagger-animation > *:nth-child(1) { animation-delay: 0.1s; }
-  .stagger-animation > *:nth-child(2) { animation-delay: 0.3s; }
-  .stagger-animation > *:nth-child(3) { animation-delay: 0.5s; }
-  .stagger-animation > *:nth-child(4) { animation-delay: 0.7s; }
-  .stagger-animation > *:nth-child(5) { animation-delay: 0.9s; }
-  .stagger-animation > *:nth-child(6) { animation-delay: 1.1s; }
-  
-  /* Scroll reveal animations */
+  /* Smooth scroll reveal animations */
   .scroll-reveal {
     opacity: 0;
-    transform: translateY(50px);
-    transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: translateY(30px);
+    transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
   }
   
   .scroll-reveal.revealed {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-/* Sophisticated keyframe animations */
-@keyframes fadeInUp {
-  0% {
+  
+  .scroll-reveal-left {
     opacity: 0;
-    transform: translateY(40px);
+    transform: translateX(-30px);
+    transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
   }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeInLeft {
-  0% {
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-  100% {
+  
+  .scroll-reveal-left.revealed {
     opacity: 1;
     transform: translateX(0);
   }
-}
-
-@keyframes fadeInRight {
-  0% {
+  
+  .scroll-reveal-right {
     opacity: 0;
-    transform: translateX(40px);
+    transform: translateX(30px);
+    transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
   }
-  100% {
+  
+  .scroll-reveal-right.revealed {
     opacity: 1;
     transform: translateX(0);
   }
-}
-
-@keyframes scaleIn {
-  0% {
+  
+  .scroll-reveal-scale {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.95);
+    transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
   }
-  100% {
+  
+  .scroll-reveal-scale.revealed {
     opacity: 1;
     transform: scale(1);
   }
+  
+  /* Stagger scroll reveals */
+  .stagger-reveal > *:nth-child(1) { transition-delay: 0.1s; }
+  .stagger-reveal > *:nth-child(2) { transition-delay: 0.2s; }
+  .stagger-reveal > *:nth-child(3) { transition-delay: 0.3s; }
+  .stagger-reveal > *:nth-child(4) { transition-delay: 0.4s; }
+  .stagger-reveal > *:nth-child(5) { transition-delay: 0.5s; }
+  .stagger-reveal > *:nth-child(6) { transition-delay: 0.6s; }
 }
 
-@keyframes luxeGlow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(215, 180, 140, 0.3);
-  }
-  50% {
-    box-shadow: 0 0 40px rgba(215, 180, 140, 0.6);
-  }
-}
-
+/* Subtle floating animation */
 @keyframes floatGentle {
   0%, 100% {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-8px);
   }
 }
 
-@keyframes textShimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+.animate-float {
+  animation: floatGentle 6s ease-in-out infinite;
 }
 
 /* Custom scrollbar */

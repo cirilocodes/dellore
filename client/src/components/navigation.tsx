@@ -77,10 +77,7 @@ export function Navigation() {
                 src="/logo-mark.svg" 
                 alt="Dellore" 
                 className="h-7 w-auto transition-all duration-300 group-hover:scale-105"
-                style={{ 
-                  filter: 'brightness(0) saturate(100%) invert(60%) sepia(28%) saturate(560%) hue-rotate(12deg) brightness(89%) contrast(85%)',
-                  transition: 'filter 0.3s ease'
-                }}
+style={{ filter: 'brightness(0) saturate(100%) invert(60%) sepia(28%) saturate(560%) hue-rotate(12deg) brightness(89%) contrast(85%)' }}
               />
               <span className="text-xl font-display font-light tracking-wider text-foreground group-hover:text-dellore-warm-taupe transition-colors duration-300">
                 Dellore
