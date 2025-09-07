@@ -5,26 +5,32 @@
 @tailwind utilities;
 
 :root {
-  /* Light theme colors (silver design tokens) */
-  --background: hsl(40, 20%, 97%);
-  --foreground: hsl(240, 8%, 4%);
-  --card: hsl(40, 20%, 99%);
-  --card-foreground: hsl(240, 8%, 4%);
-  --popover: hsl(40, 20%, 99%);
-  --popover-foreground: hsl(240, 8%, 4%);
-  --primary: hsl(222, 10%, 55%);
-  --primary-foreground: hsl(40, 20%, 97%);
-  --secondary: hsl(40, 8%, 92%);
-  --secondary-foreground: hsl(240, 8%, 4%);
-  --muted: hsl(40, 8%, 92%);
-  --muted-foreground: hsl(240, 5%, 45%);
-  --accent: hsl(222, 10%, 55%);
-  --accent-foreground: hsl(40, 20%, 97%);
+  /* Dellore Brand Colors - Minimal Luxe */
+  --dellore-warm-taupe: hsl(34, 28%, 66%); /* #D2B48C */
+  --dellore-matte-black: hsl(0, 0%, 11%); /* #1C1C1C */
+  --dellore-soft-beige: hsl(60, 56%, 94%); /* #F5F5DC */
+  --dellore-champagne-gold: hsl(41, 67%, 89%); /* #F7E7CE */
+  
+  /* Light theme using Dellore colors */
+  --background: var(--dellore-soft-beige);
+  --foreground: var(--dellore-matte-black);
+  --card: hsl(60, 56%, 97%);
+  --card-foreground: var(--dellore-matte-black);
+  --popover: hsl(60, 56%, 97%);
+  --popover-foreground: var(--dellore-matte-black);
+  --primary: var(--dellore-warm-taupe);
+  --primary-foreground: var(--dellore-matte-black);
+  --secondary: var(--dellore-champagne-gold);
+  --secondary-foreground: var(--dellore-matte-black);
+  --muted: hsl(41, 67%, 92%);
+  --muted-foreground: hsl(0, 0%, 25%);
+  --accent: var(--dellore-warm-taupe);
+  --accent-foreground: var(--dellore-matte-black);
   --destructive: hsl(0, 63%, 61%);
-  --destructive-foreground: hsl(40, 20%, 97%);
-  --border: hsl(40, 8%, 87%);
-  --input: hsl(40, 8%, 87%);
-  --ring: hsl(222, 10%, 55%);
+  --destructive-foreground: var(--dellore-soft-beige);
+  --border: hsl(41, 67%, 85%);
+  --input: hsl(41, 67%, 85%);
+  --ring: var(--dellore-warm-taupe);
   --success: hsl(162, 63%, 55%);
   --warning: hsl(43, 84%, 57%);
   --danger: hsl(0, 63%, 61%);
@@ -49,26 +55,26 @@
 }
 
 .dark {
-  /* Dark theme colors (silver design tokens) */
-  --background: hsl(240, 8%, 4%);
-  --foreground: hsl(40, 8%, 97%);
-  --card: hsl(240, 6%, 7%);
-  --card-foreground: hsl(40, 8%, 97%);
-  --popover: hsl(240, 6%, 7%);
-  --popover-foreground: hsl(40, 8%, 97%);
-  --primary: hsl(222, 10%, 78%);
-  --primary-foreground: hsl(240, 8%, 4%);
-  --secondary: hsl(240, 4%, 16%);
-  --secondary-foreground: hsl(40, 8%, 97%);
-  --muted: hsl(240, 4%, 16%);
-  --muted-foreground: hsl(240, 5%, 45%);
-  --accent: hsl(222, 10%, 78%);
-  --accent-foreground: hsl(240, 8%, 4%);
+  /* Dark theme using Dellore colors */
+  --background: var(--dellore-matte-black);
+  --foreground: var(--dellore-soft-beige);
+  --card: hsl(0, 0%, 8%);
+  --card-foreground: var(--dellore-soft-beige);
+  --popover: hsl(0, 0%, 8%);
+  --popover-foreground: var(--dellore-soft-beige);
+  --primary: var(--dellore-champagne-gold);
+  --primary-foreground: var(--dellore-matte-black);
+  --secondary: hsl(34, 28%, 20%);
+  --secondary-foreground: var(--dellore-soft-beige);
+  --muted: hsl(0, 0%, 15%);
+  --muted-foreground: hsl(34, 28%, 55%);
+  --accent: var(--dellore-champagne-gold);
+  --accent-foreground: var(--dellore-matte-black);
   --destructive: hsl(0, 63%, 61%);
-  --destructive-foreground: hsl(40, 8%, 97%);
-  --border: hsl(240, 6%, 12%);
-  --input: hsl(240, 6%, 12%);
-  --ring: hsl(222, 10%, 78%);
+  --destructive-foreground: var(--dellore-soft-beige);
+  --border: hsl(0, 0%, 18%);
+  --input: hsl(0, 0%, 18%);
+  --ring: var(--dellore-champagne-gold);
   --success: hsl(162, 63%, 55%);
   --warning: hsl(43, 84%, 57%);
   --danger: hsl(0, 63%, 61%);
@@ -110,9 +116,22 @@
 }
 
 @layer components {
-  /* Brand gradient using silver tones */
+  /* Dellore brand gradients */
   .brand-gradient {
-    background: linear-gradient(90deg, hsl(222, 10%, 78%) 0%, hsl(225, 13%, 91%) 100%);
+    background: linear-gradient(135deg, var(--dellore-champagne-gold) 0%, var(--dellore-warm-taupe) 100%);
+  }
+  
+  .brand-gradient-dark {
+    background: linear-gradient(135deg, var(--dellore-warm-taupe) 0%, var(--dellore-matte-black) 100%);
+  }
+  
+  .luxe-glow {
+    box-shadow: 0 0 30px rgba(215, 180, 140, 0.3);
+    transition: all 0.3s ease;
+  }
+  
+  .luxe-glow:hover {
+    box-shadow: 0 0 50px rgba(215, 180, 140, 0.5);
   }
 
   /* Diamond accent for brand logo */
@@ -150,37 +169,71 @@
 }
 
 @layer utilities {
-  /* Custom animations */
-  .animate-fade-in {
-    animation: fadeIn 0.6s ease-out;
-  }
-
-  .animate-slide-up {
-    animation: slideUp 0.8s ease-out;
-  }
-
-  .animate-float {
-    animation: float 6s ease-in-out infinite;
-  }
-
-  /* Stagger animation for grids */
-  .stagger-animation > * {
-    animation-delay: calc(var(--stagger, 0) * 100ms);
-  }
-}
-
-@keyframes fadeIn {
-  0% {
+  /* Sophisticated scroll animations */
+  .animate-fade-in-up {
+    animation: fadeInUp 1s ease-out forwards;
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(40px);
   }
-  100% {
+  
+  .animate-fade-in-left {
+    animation: fadeInLeft 1.2s ease-out forwards;
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  
+  .animate-fade-in-right {
+    animation: fadeInRight 1.2s ease-out forwards;
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  
+  .animate-scale-in {
+    animation: scaleIn 1s ease-out forwards;
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  
+  .animate-luxe-glow {
+    animation: luxeGlow 3s ease-in-out infinite;
+  }
+  
+  .animate-float-gentle {
+    animation: floatGentle 4s ease-in-out infinite;
+  }
+  
+  .animate-text-shimmer {
+    animation: textShimmer 2.5s ease-in-out infinite;
+    background: linear-gradient(90deg, var(--dellore-matte-black), var(--dellore-warm-taupe), var(--dellore-matte-black));
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  /* Stagger animations with longer delays for sophistication */
+  .stagger-animation > *:nth-child(1) { animation-delay: 0.1s; }
+  .stagger-animation > *:nth-child(2) { animation-delay: 0.3s; }
+  .stagger-animation > *:nth-child(3) { animation-delay: 0.5s; }
+  .stagger-animation > *:nth-child(4) { animation-delay: 0.7s; }
+  .stagger-animation > *:nth-child(5) { animation-delay: 0.9s; }
+  .stagger-animation > *:nth-child(6) { animation-delay: 1.1s; }
+  
+  /* Scroll reveal animations */
+  .scroll-reveal {
+    opacity: 0;
+    transform: translateY(50px);
+    transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  
+  .scroll-reveal.revealed {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-@keyframes slideUp {
+/* Sophisticated keyframe animations */
+@keyframes fadeInUp {
   0% {
     opacity: 0;
     transform: translateY(40px);
@@ -191,12 +244,63 @@
   }
 }
 
-@keyframes float {
+@keyframes fadeInLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeInRight {
+  0% {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes scaleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes luxeGlow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(215, 180, 140, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(215, 180, 140, 0.6);
+  }
+}
+
+@keyframes floatGentle {
   0%, 100% {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-20px);
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes textShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
   }
 }
 
@@ -217,6 +321,18 @@
 /* Smooth scroll behavior */
 html {
   scroll-behavior: smooth;
+}
+
+/* Intersection observer for scroll animations */
+.scroll-trigger {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-trigger.animate {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* Focus styles for accessibility */

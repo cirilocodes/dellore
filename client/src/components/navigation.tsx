@@ -67,13 +67,24 @@ export function Navigation() {
   ) || [];
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
+    <nav className="sticky top-0 z-50 border-b border-dellore-champagne-gold/20 bg-background/95 backdrop-blur-xl shadow-lg shadow-dellore-warm-taupe/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Logo */}
+          {/* Dellore SVG Logo */}
           <div className="flex-shrink-0">
-            <Link href="/" className="text-2xl font-display font-semibold tracking-wide" data-testid="logo-home">
-              Dellore
+            <Link href="/" className="flex items-center space-x-3 group" data-testid="logo-home">
+              <img 
+                src="/logo-mark.svg" 
+                alt="Dellore" 
+                className="h-7 w-auto transition-all duration-300 group-hover:scale-105"
+                style={{ 
+                  filter: 'brightness(0) saturate(100%) invert(60%) sepia(28%) saturate(560%) hue-rotate(12deg) brightness(89%) contrast(85%)',
+                  transition: 'filter 0.3s ease'
+                }}
+              />
+              <span className="text-xl font-display font-light tracking-wider text-foreground group-hover:text-dellore-warm-taupe transition-colors duration-300">
+                Dellore
+              </span>
             </Link>
           </div>
 
