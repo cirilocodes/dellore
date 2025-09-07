@@ -214,6 +214,39 @@ html {
   }
 }
 
+@keyframes colorWave {
+  0% {
+    filter: hue-rotate(0deg) saturate(1);
+  }
+  33% {
+    filter: hue-rotate(120deg) saturate(1.2);
+  }
+  66% {
+    filter: hue-rotate(240deg) saturate(0.8);
+  }
+  100% {
+    filter: hue-rotate(360deg) saturate(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(168, 85, 247, 0.4), 0 0 40px rgba(236, 72, 153, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(236, 72, 153, 0.6), 0 0 80px rgba(168, 85, 247, 0.3);
+  }
+}
+
 @keyframes floatGentle {
   0%, 100% {
     transform: translateY(0px);
@@ -237,6 +270,18 @@ html {
 
 .animate-parallax-float {
   animation: parallaxFloat 12s ease-in-out infinite;
+}
+
+.animate-color-wave {
+  animation: colorWave 10s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  animation: shimmer 2s linear infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
 }
 
 /* Complex 3D transforms */

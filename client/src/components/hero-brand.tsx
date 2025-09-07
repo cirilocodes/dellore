@@ -56,50 +56,68 @@ export function HeroBrand() {
           }}
         ></div>
 
-        {/* Floating Geometric Elements */}
+        {/* Vibrant Floating Elements */}
         <div className="absolute inset-0">
-          {[...Array(8)].map((_, i) => (
-            <div
-              key={i}
-              className="absolute rounded-full bg-gradient-to-r from-black/5 to-gray-300/10"
-              style={{
-                width: `${80 + i * 40}px`,
-                height: `${80 + i * 40}px`,
-                left: `${10 + i * 12}%`,
-                top: `${20 + (i % 3) * 25}%`,
-                transform: `translate(${mousePosition.x * (i + 1) * 0.1}px, ${mousePosition.y * (i + 1) * 0.1}px) rotate(${scrollY * 0.1 * (i + 1)}deg)`,
-                transition: 'transform 0.15s ease-out',
-                animationDelay: `${i * 0.2}s`,
-              }}
-            ></div>
-          ))}
+          {[...Array(12)].map((_, i) => {
+            const colors = [
+              'from-pink-400/20 via-purple-500/15 to-indigo-600/10',
+              'from-emerald-400/20 via-teal-500/15 to-cyan-600/10',
+              'from-amber-400/20 via-orange-500/15 to-red-600/10',
+              'from-violet-400/20 via-purple-500/15 to-fuchsia-600/10',
+              'from-blue-400/20 via-indigo-500/15 to-purple-600/10',
+              'from-rose-400/20 via-pink-500/15 to-red-600/10'
+            ];
+            const shapes = ['rounded-full', 'rounded-2xl', 'rounded-3xl'];
+            return (
+              <div
+                key={i}
+                className={`absolute bg-gradient-to-br ${colors[i % colors.length]} ${shapes[i % shapes.length]} animate-morphing-glow`}
+                style={{
+                  width: `${60 + i * 30}px`,
+                  height: `${60 + i * 30}px`,
+                  left: `${5 + i * 8}%`,
+                  top: `${10 + (i % 4) * 20}%`,
+                  transform: `translate(${mousePosition.x * (i + 1) * 0.15}px, ${mousePosition.y * (i + 1) * 0.15}px) rotate(${scrollY * 0.2 * (i + 1)}deg) scale(${1 + Math.sin(Date.now() * 0.001 + i) * 0.1})`,
+                  transition: 'transform 0.1s ease-out',
+                  animationDelay: `${i * 0.15}s`,
+                  filter: 'blur(1px)',
+                }}
+              ></div>
+            );
+          })}
         </div>
 
-        {/* Fashion Silhouettes */}
+        {/* Dynamic Fashion Silhouettes with Color Overlays */}
         <div 
-          className="absolute top-1/4 right-10 opacity-5"
+          className="absolute top-1/4 right-10 opacity-15 group"
           style={{
             transform: `translateY(${scrollY * 0.3}px) rotateY(${mousePosition.x * 0.1}deg)`,
           }}
         >
-          <img 
-            src="https://images.unsplash.com/photo-1566479179817-c2e93c97d5b6?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
-            alt=""
-            className="w-80 h-96 object-cover"
-          />
+          <div className="relative overflow-hidden rounded-3xl">
+            <img 
+              src="https://images.unsplash.com/photo-1566479179817-c2e93c97d5b6?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
+              alt=""
+              className="w-80 h-96 object-cover transition-all duration-700"
+            />
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/30 via-pink-500/20 to-indigo-600/10 animate-pulse"></div>
+          </div>
         </div>
 
         <div 
-          className="absolute bottom-1/4 left-10 opacity-5"
+          className="absolute bottom-1/4 left-10 opacity-15 group"
           style={{
             transform: `translateY(${scrollY * -0.2}px) rotateY(${mousePosition.x * -0.1}deg)`,
           }}
         >
-          <img 
-            src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
-            alt=""
-            className="w-72 h-80 object-cover"
-          />
+          <div className="relative overflow-hidden rounded-2xl">
+            <img 
+              src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
+              alt=""
+              className="w-72 h-80 object-cover transition-all duration-700"
+            />
+            <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/30 via-teal-500/20 to-cyan-600/10 animate-pulse" style={{ animationDelay: '1s' }}></div>
+          </div>
         </div>
       </div>
 
@@ -118,22 +136,26 @@ export function HeroBrand() {
               Timeless
             </span>
             
-            {/* Floating Letters Effect */}
+            {/* Colorful Floating Letters Effect */}
             <div className="absolute inset-0 pointer-events-none">
-              {"Timeless".split("").map((letter, i) => (
-                <span
-                  key={i}
-                  className="absolute opacity-10 text-6xl md:text-8xl lg:text-9xl font-display font-light text-black"
-                  style={{
-                    left: `${i * 12}%`,
-                    transform: `translate(${mousePosition.x * (i + 1) * 0.1}px, ${mousePosition.y * (i + 1) * 0.1}px) rotate(${scrollY * 0.01 * (i + 1)}deg)`,
-                    transition: 'transform 0.2s ease-out',
-                    animationDelay: `${i * 0.1}s`,
-                  }}
-                >
-                  {letter}
-                </span>
-              ))}
+              {"Timeless".split("").map((letter, i) => {
+                const colors = ['text-purple-400/20', 'text-pink-400/20', 'text-indigo-400/20', 'text-emerald-400/20', 'text-amber-400/20', 'text-rose-400/20', 'text-cyan-400/20', 'text-violet-400/20'];
+                return (
+                  <span
+                    key={i}
+                    className={`absolute ${colors[i % colors.length]} text-6xl md:text-8xl lg:text-9xl font-display font-light`}
+                    style={{
+                      left: `${i * 12}%`,
+                      transform: `translate(${mousePosition.x * (i + 1) * 0.2}px, ${mousePosition.y * (i + 1) * 0.2}px) rotate(${scrollY * 0.02 * (i + 1)}deg) scale(${1 + Math.sin(Date.now() * 0.002 + i) * 0.1})`,
+                      transition: 'transform 0.1s ease-out',
+                      animationDelay: `${i * 0.1}s`,
+                      filter: `hue-rotate(${(Date.now() * 0.1 + i * 30) % 360}deg)`,
+                    }}
+                  >
+                    {letter}
+                  </span>
+                );
+              })}
             </div>
           </h1>
           
@@ -196,14 +218,34 @@ export function HeroBrand() {
         </button>
       </div>
 
-      {/* Parallax Overlay Effect */}
+      {/* Dynamic Rainbow Overlay Effect */}
       <div 
         className="absolute inset-0 pointer-events-none"
         style={{
-          background: `radial-gradient(circle at ${50 + mousePosition.x * 0.1}% ${50 + mousePosition.y * 0.1}%, transparent 40%, rgba(0,0,0,0.02) 70%)`,
+          background: `radial-gradient(circle at ${50 + mousePosition.x * 0.1}% ${50 + mousePosition.y * 0.1}%, 
+            hsla(${(Date.now() * 0.05) % 360}, 60%, 95%, 0.1) 0%, 
+            hsla(${(Date.now() * 0.03 + 60) % 360}, 60%, 95%, 0.05) 30%, 
+            transparent 60%)`,
           transform: `scale(${1 + scrollY * 0.0002})`,
         }}
       ></div>
+      
+      {/* Floating Particles */}
+      <div className="absolute inset-0 pointer-events-none">
+        {[...Array(20)].map((_, i) => (
+          <div
+            key={i}
+            className="absolute w-1 h-1 rounded-full animate-parallax-float"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              background: `hsl(${(i * 30) % 360}, 70%, 60%)`,
+              animationDelay: `${i * 0.2}s`,
+              animationDuration: `${8 + Math.random() * 4}s`,
+            }}
+          ></div>
+        ))}
+      </div>
     </section>
   );
 }

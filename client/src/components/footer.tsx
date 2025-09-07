@@ -1,99 +1,190 @@
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 
 export function Footer() {
+  const [scrollY, setScrollY] = useState(0);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  
+  useEffect(() => {
+    const handleScroll = () => setScrollY(window.scrollY);
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePosition({
+        x: (e.clientX - window.innerWidth / 2) / 30,
+        y: (e.clientY - window.innerHeight / 2) / 30,
+      });
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('mousemove', handleMouseMove);
+    
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('mousemove', handleMouseMove);
+    };
+  }, []);
+
   return (
-    <footer className="bg-card border-t border-border pt-16 pb-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 mb-12">
-          {/* Brand Column */}
-          <div className="lg:col-span-2">
-            <Link href="/">
-              <a className="text-3xl font-display font-semibold tracking-wide mb-4 block" data-testid="logo-footer">
-                Dellore
-              </a>
-            </Link>
-            <p className="text-muted-foreground mb-6 max-w-md" data-testid="text-brand-footer">
-              Fashion reimagined for the extraordinary. Where innovative design meets 
-              timeless elegance in contemporary luxury fashion.
-            </p>
-            <div className="flex space-x-4">
-              <a href="#" className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-twitter">
-                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/>
-                </svg>
-              </a>
-              <a href="#" className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-pinterest">
-                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.174-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.402.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.357-.629-2.753-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24.009 12.017 24.009c6.624 0 11.99-5.367 11.99-11.988C24.007 5.367 18.641.001.012.001z"/>
-                </svg>
-              </a>
-              <a href="#" className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-instagram">
-                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.070-4.85.070-3.204 0-3.584-.012-4.849-.070-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                </svg>
-              </a>
+    <footer className="relative bg-gradient-to-br from-gray-900 via-black to-gray-800 text-white py-20 overflow-hidden">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0">
+        {/* Colorful Floating Orbs */}
+        {[...Array(10)].map((_, i) => {
+          const colors = [
+            'bg-gradient-to-br from-pink-500/20 via-purple-600/15 to-indigo-700/10',
+            'bg-gradient-to-br from-emerald-500/20 via-teal-600/15 to-cyan-700/10',
+            'bg-gradient-to-br from-amber-500/20 via-orange-600/15 to-red-700/10',
+            'bg-gradient-to-br from-blue-500/20 via-indigo-600/15 to-purple-700/10',
+            'bg-gradient-to-br from-rose-500/20 via-pink-600/15 to-violet-700/10'
+          ];
+          return (
+            <div
+              key={i}
+              className={`absolute rounded-full ${colors[i % colors.length]} animate-parallax-float`}
+              style={{
+                width: `${60 + i * 20}px`,
+                height: `${60 + i * 20}px`,
+                left: `${5 + i * 10}%`,
+                top: `${10 + (i % 3) * 30}%`,
+                transform: `translate(${mousePosition.x * (i + 1) * 0.2}px, ${mousePosition.y * (i + 1) * 0.2}px) rotate(${scrollY * 0.1 * (i + 1)}deg)`,
+                transition: 'transform 0.2s ease-out',
+                animationDelay: `${i * 0.3}s`,
+                filter: `blur(1px) hue-rotate(${(Date.now() * 0.02 + i * 36) % 360}deg)`,
+              }}
+            ></div>
+          );
+        })}
+        
+        {/* Flowing Wave Effect */}
+        <div 
+          className="absolute top-0 left-0 w-full h-32 opacity-30"
+          style={{
+            background: `linear-gradient(135deg, 
+              hsl(${(Date.now() * 0.03) % 360}, 70%, 60%) 0%, 
+              hsl(${(Date.now() * 0.05 + 60) % 360}, 70%, 55%) 25%,
+              hsl(${(Date.now() * 0.04 + 120) % 360}, 70%, 65%) 50%,
+              hsl(${(Date.now() * 0.06 + 180) % 360}, 70%, 50%) 75%,
+              hsl(${(Date.now() * 0.03 + 240) % 360}, 70%, 60%) 100%)`,
+            transform: `translateY(${Math.sin(scrollY * 0.01) * 10}px) scaleX(${1.1 + Math.sin(scrollY * 0.005) * 0.1})`,
+            borderRadius: '0 0 50% 50%',
+          }}
+        ></div>
+      </div>
+      
+      <div className="relative max-w-7xl mx-auto px-6 z-10">
+        <div className="grid md:grid-cols-4 gap-12">
+          {/* Brand Section */}
+          <div className="md:col-span-2">
+            <div 
+              className="transform transition-all duration-700"
+              style={{
+                transform: `translateY(${mousePosition.y * 0.1}px)`,
+              }}
+            >
+              <Link href="/">
+                <a className="text-3xl font-display font-light mb-6 bg-gradient-to-r from-white via-gray-200 to-white bg-clip-text text-transparent block" data-testid="logo-footer">
+                  Dellore
+                </a>
+              </Link>
+              <p className="text-gray-300 max-w-md leading-relaxed mb-8" data-testid="text-brand-footer">
+                Redefining luxury fashion through timeless elegance, sustainable craftsmanship, 
+                and innovative design that transcends generations.
+              </p>
             </div>
           </div>
 
           {/* Collections */}
           <div>
-            <h4 className="font-semibold text-foreground mb-4" data-testid="text-collections-footer">Collections</h4>
-            <ul className="space-y-2">
-              <li><Link href="/collections/for-him"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-for-him">FOR HIM</a></Link></li>
-              <li><Link href="/collections/for-her"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-for-her">FOR HER</a></Link></li>
-              <li><Link href="/collections/for-all"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-for-all">FOR ALL</a></Link></li>
-              <li><Link href="/collections/signature"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-signature">SIGNATURE</a></Link></li>
-            </ul>
-          </div>
-
-          {/* Signature */}
-          <div>
-            <h4 className="font-semibold text-foreground mb-4" data-testid="text-signature-footer">Signature</h4>
-            <ul className="space-y-2">
-              <li><Link href="/collections/signature/capsule-collections"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-capsule">Capsule Collections</a></Link></li>
-              <li><Link href="/collections/signature/designer-picks"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-designer-picks">Designer Picks</a></Link></li>
-              <li><Link href="/collections/signature/seasonal-highlights"><a className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-seasonal">Seasonal Highlights</a></Link></li>
-            </ul>
-          </div>
-
-          {/* Customer Service */}
-          <div>
-            <h4 className="font-semibold text-foreground mb-4" data-testid="text-customer-service">Customer Service</h4>
-            <ul className="space-y-2">
-              <li><a href="#" className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-size-guide">Size Guide</a></li>
-              <li><a href="#" className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-shipping">Shipping & Returns</a></li>
-              <li><a href="#" className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-faq">FAQ</a></li>
-              <li><a href="#" className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-contact">Contact Us</a></li>
-              <li><a href="#" className="text-muted-foreground hover:text-accent transition-colors" data-testid="link-track-order">Track Order</a></li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Payment Methods */}
-        <div className="border-t border-border pt-8 mb-8">
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground mb-4" data-testid="text-payment-security">Secure payments powered by</p>
-            <div className="flex items-center justify-center space-x-6">
-              <span className="text-sm font-medium text-foreground" data-testid="text-paystack">Paystack</span>
-              <span className="text-muted-foreground">•</span>
-              <span className="text-sm font-medium text-foreground" data-testid="text-flutterwave">Flutterwave</span>
-              <span className="text-muted-foreground">•</span>
-              <span className="text-sm font-medium text-foreground" data-testid="text-mobile-money">Mobile Money</span>
+            <h4 className="font-medium text-white mb-6" data-testid="text-collections-footer">Collections</h4>
+            <div className="space-y-3">
+              {['New Arrivals', 'Essential Pieces', 'Evening Wear', 'Accessories'].map((item, i) => (
+                <Link key={item} href={`/collections?filter=${item.toLowerCase().replace(' ', '-')}`}>
+                  <a 
+                    className="block text-gray-400 hover:text-white transition-all duration-300 transform hover:translate-x-2"
+                    style={{
+                      transitionDelay: `${i * 50}ms`,
+                    }}
+                    data-testid={`link-${item.toLowerCase().replace(' ', '-')}`}
+                  >
+                    {item}
+                  </a>
+                </Link>
+              ))}
             </div>
-            <p className="text-xs text-muted-foreground mt-2" data-testid="text-mobile-providers">MTN • Vodafone • AirtelTigo</p>
+          </div>
+
+          {/* Connect */}
+          <div>
+            <h4 className="font-medium text-white mb-6">Connect</h4>
+            <div className="space-y-3">
+              {['About', 'Contact', 'Careers', 'Press'].map((item, i) => (
+                <a 
+                  key={item}
+                  href={`/${item.toLowerCase()}`}
+                  className="block text-gray-400 hover:text-white transition-all duration-300 transform hover:translate-x-2"
+                  style={{
+                    transitionDelay: `${i * 50}ms`,
+                  }}
+                  data-testid={`link-${item.toLowerCase()}`}
+                >
+                  {item}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Copyright */}
-        <div className="border-t border-border pt-8 flex flex-col md:flex-row justify-between items-center">
-          <p className="text-sm text-muted-foreground" data-testid="text-copyright">
-            © 2024 Dellore. All rights reserved.
-          </p>
-          <div className="flex space-x-6 mt-4 md:mt-0">
-            <a href="#" className="text-sm text-muted-foreground hover:text-accent transition-colors" data-testid="link-privacy">Privacy Policy</a>
-            <a href="#" className="text-sm text-muted-foreground hover:text-accent transition-colors" data-testid="link-terms">Terms of Service</a>
+        {/* Bottom Section */}
+        <div className="mt-16 pt-8 border-t border-gray-700/50">
+          <div className="flex flex-col md:flex-row justify-between items-center">
+            <p 
+              className="text-gray-400 text-sm transform transition-all duration-500"
+              style={{
+                transform: `translateX(${mousePosition.x * 0.1}px)`,
+              }}
+              data-testid="text-copyright"
+            >
+              © 2024 Dellore. All rights reserved.
+            </p>
+            <div 
+              className="flex space-x-6 mt-4 md:mt-0"
+              style={{
+                transform: `translateX(${mousePosition.x * -0.1}px)`,
+              }}
+            >
+              {['Privacy', 'Terms', 'Cookies'].map((item, i) => (
+                <a 
+                  key={item}
+                  href={`/${item.toLowerCase()}`}
+                  className="text-gray-400 hover:text-white text-sm transition-all duration-300 transform hover:scale-110"
+                  style={{
+                    transitionDelay: `${i * 100}ms`,
+                  }}
+                  data-testid={`link-footer-${item.toLowerCase()}`}
+                >
+                  {item}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
+      </div>
+      
+      {/* Final Floating Elements */}
+      <div className="absolute inset-0 pointer-events-none">
+        {[...Array(8)].map((_, i) => (
+          <div
+            key={i}
+            className="absolute w-2 h-2 rounded-full animate-float"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+              background: `hsl(${(i * 45) % 360}, 70%, 60%)`,
+              animationDelay: `${i * 0.4}s`,
+              animationDuration: `${6 + Math.random() * 3}s`,
+              opacity: 0.6,
+            }}
+          ></div>
+        ))}
       </div>
     </footer>
   );

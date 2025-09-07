@@ -47,32 +47,59 @@ export function FeaturedCollections() {
 
   return (
     <section ref={sectionRef} className="relative py-32 bg-gradient-to-br from-gray-50 via-white to-gray-100 overflow-hidden">
-      {/* Dynamic Background */}
+      {/* Vibrant Dynamic Background */}
       <div className="absolute inset-0">
-        {/* Animated Shapes */}
-        {[...Array(6)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute rounded-full bg-gradient-to-br from-black/3 to-gray-400/5"
-            style={{
-              width: `${100 + i * 60}px`,
-              height: `${100 + i * 60}px`,
-              left: `${5 + i * 15}%`,
-              top: `${10 + (i % 2) * 40}%`,
-              transform: `translate(${mousePosition.x * (i + 1) * 0.2}px, ${mousePosition.y * (i + 1) * 0.2}px) rotate(${scrollY * 0.05 * (i + 1)}deg)`,
-              transition: 'transform 0.2s ease-out',
-            }}
-          ></div>
-        ))}
+        {/* Colorful Animated Shapes */}
+        {[...Array(15)].map((_, i) => {
+          const colors = [
+            'from-pink-400/15 via-purple-500/10 to-indigo-600/5',
+            'from-emerald-400/15 via-teal-500/10 to-cyan-600/5',
+            'from-amber-400/15 via-orange-500/10 to-red-600/5',
+            'from-blue-400/15 via-indigo-500/10 to-purple-600/5',
+            'from-rose-400/15 via-pink-500/10 to-violet-600/5',
+            'from-lime-400/15 via-green-500/10 to-emerald-600/5'
+          ];
+          const shapes = ['rounded-full', 'rounded-2xl', 'rounded-3xl', 'rounded-xl'];
+          return (
+            <div
+              key={i}
+              className={`absolute bg-gradient-to-br ${colors[i % colors.length]} ${shapes[i % shapes.length]} animate-rotate-float`}
+              style={{
+                width: `${80 + i * 30}px`,
+                height: `${80 + i * 30}px`,
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+                transform: `translate(${mousePosition.x * (i + 1) * 0.3}px, ${mousePosition.y * (i + 1) * 0.3}px) rotate(${scrollY * 0.1 * (i + 1)}deg) scale(${1 + Math.sin(Date.now() * 0.001 + i) * 0.15})`,
+                transition: 'transform 0.15s ease-out',
+                animationDelay: `${i * 0.1}s`,
+                filter: `blur(${0.5 + (i % 3) * 0.5}px) hue-rotate(${(Date.now() * 0.05 + i * 20) % 360}deg)`,
+              }}
+            ></div>
+          );
+        })}
         
-        {/* Paint splash inspired background */}
+        {/* Enhanced Paint splash with color overlay */}
         <div 
-          className="absolute top-0 right-0 w-1/3 h-full opacity-5"
+          className="absolute top-0 right-0 w-2/5 h-full opacity-10"
           style={{
             backgroundImage: `url("@assets/WhatsApp Image 2025-09-01 at 21.03.15_06fc6f36_1757257833114.jpg")`,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            transform: `translateY(${scrollY * 0.1}px) scale(${1 + scrollY * 0.0001})`,
+            transform: `translateY(${scrollY * 0.15}px) scale(${1 + scrollY * 0.0002}) rotate(${scrollY * 0.02}deg)`,
+            filter: `hue-rotate(${(Date.now() * 0.03) % 360}deg) saturate(1.2)`,
+          }}
+        ></div>
+        
+        {/* Flowing Color Waves */}
+        <div 
+          className="absolute bottom-0 left-0 w-full h-1/2 opacity-5"
+          style={{
+            background: `linear-gradient(45deg, 
+              hsl(${(Date.now() * 0.05) % 360}, 60%, 80%) 0%, 
+              hsl(${(Date.now() * 0.03 + 120) % 360}, 60%, 85%) 50%, 
+              hsl(${(Date.now() * 0.07 + 240) % 360}, 60%, 90%) 100%)`,
+            transform: `translateY(${scrollY * 0.08}px) skewY(${Math.sin(scrollY * 0.01) * 2}deg)`,
+            borderRadius: '50% 50% 0 0',
           }}
         ></div>
       </div>
