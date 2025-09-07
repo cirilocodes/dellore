@@ -1,7 +1,9 @@
 import { Navigation } from "@/components/navigation";
 import { HeroBrand } from "@/components/hero-brand";
 import { BrandVision } from "@/components/brand-vision";
-import { FeaturedCollections } from "@/components/featured-collections";
+import { FeaturedProducts } from "@/components/featured-products";
+import { BrandStory } from "@/components/brand-story";
+import { CollectionsPreview } from "@/components/collections-preview";
 import { Footer } from "@/components/footer";
 
 export default function Landing() {
@@ -10,7 +12,9 @@ export default function Landing() {
       <Navigation />
       <HeroBrand />
       <BrandVision />
-      <FeaturedCollections />
+      <FeaturedProducts />
+      <BrandStory />
+      <CollectionsPreview />
       <Footer />
     </div>
   );

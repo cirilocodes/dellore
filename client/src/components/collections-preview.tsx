@@ -17,16 +17,16 @@ export function CollectionsPreview() {
 
   if (isLoading) {
     return (
-      <section className="py-24 bg-background">
+      <section className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-display font-light mb-6">
+            <h2 className="text-4xl md:text-5xl font-display font-light mb-6 text-black">
               Our Collections
             </h2>
           </div>
           <div className="flex items-center justify-center py-16">
             <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
-            <span className="ml-3 text-muted-foreground">Loading collections...</span>
+            <span className="ml-3 text-gray-600">Loading collections...</span>
           </div>
         </div>
       </section>
@@ -87,13 +87,13 @@ export function CollectionsPreview() {
   const displayCollections = collections?.slice(0, 3) || [];
 
   return (
-    <section className="py-24 bg-background">
+    <section className="py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-display font-light mb-6" data-testid="text-collections-title">
+          <h2 className="text-4xl md:text-5xl font-display font-light mb-6 text-black" data-testid="text-collections-title">
             Our Collections
           </h2>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto" data-testid="text-collections-description">
+          <p className="text-xl text-gray-600 max-w-3xl mx-auto" data-testid="text-collections-description">
             Three distinct collections, each telling its own story of elegance and sophistication
           </p>
         </div>

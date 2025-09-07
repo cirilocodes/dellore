@@ -28,17 +28,17 @@ export function FeaturedProducts() {
       <section className="py-24 bg-background">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-display font-light mb-6">
+            <h2 className="text-4xl md:text-5xl font-display font-light mb-6 text-black">
               Featured This Season
             </h2>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
               Carefully curated pieces that embody the essence of contemporary elegance
             </p>
           </div>
 
           <div className="flex items-center justify-center py-16">
             <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div>
-            <span className="ml-3 text-muted-foreground">Loading featured products...</span>
+            <span className="ml-3 text-gray-600">Loading featured products...</span>
           </div>
         </div>
       </section>
@@ -72,13 +72,13 @@ export function FeaturedProducts() {
   };
 
   return (
-    <section className="py-24 bg-background">
+    <section className="py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-display font-light mb-6" data-testid="text-featured-title">
+          <h2 className="text-4xl md:text-5xl font-display font-light mb-6 text-black" data-testid="text-featured-title">
             Featured This Season
           </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto" data-testid="text-featured-description">
+          <p className="text-xl text-gray-600 max-w-2xl mx-auto" data-testid="text-featured-description">
             Carefully curated pieces that embody the essence of contemporary elegance
           </p>
         </div>
@@ -92,7 +92,7 @@ export function FeaturedProducts() {
                 style={{"--stagger": index + 1} as React.CSSProperties}
                 data-testid={`product-featured-${item.product.id}`}
               >
-                <div className="relative overflow-hidden rounded-lg bg-card">
+                <div className="relative overflow-hidden rounded-lg bg-white shadow-sm">
                   <Link href={`/collections/${item.product.slug}`}>
                     <img 
                       src={getImageUrl(item.product.imageUrls)} 
@@ -103,14 +103,14 @@ export function FeaturedProducts() {
                   </Link>
                   
                   <button 
-                    className="absolute top-4 right-4 p-2 bg-background/80 backdrop-blur-sm rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute top-4 right-4 p-2 bg-white/90 backdrop-blur-sm rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white"
                     data-testid={`button-wishlist-${item.product.id}`}
                   >
                     <Heart className="w-5 h-5" />
                   </button>
 
                   <button 
-                    className="absolute bottom-4 left-4 right-4 bg-primary text-primary-foreground py-2 px-4 opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0"
+                    className="absolute bottom-4 left-4 right-4 bg-black text-white py-2 px-4 opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0 hover:bg-gray-800"
                     data-testid={`button-add-cart-${item.product.id}`}
                   >
                     Add to Cart
@@ -119,12 +119,12 @@ export function FeaturedProducts() {
                 
                 <div className="pt-4 space-y-2">
                   <Link href={`/collections/${item.product.slug}`}>
-                    <h3 className="font-display text-lg hover:text-accent transition-colors" data-testid={`text-product-name-${item.product.id}`}>
+                    <h3 className="font-display text-lg text-black hover:text-gray-600 transition-colors" data-testid={`text-product-name-${item.product.id}`}>
                       {item.product.name}
                     </h3>
                   </Link>
                   <div className="flex items-center justify-between">
-                    <span className="text-lg font-semibold" data-testid={`text-product-price-${item.product.id}`}>
+                    <span className="text-lg font-semibold text-black" data-testid={`text-product-price-${item.product.id}`}>
                       {formatPrice(item.product.basePrice)}
                     </span>
                     {item.product.colors && (
@@ -139,7 +139,7 @@ export function FeaturedProducts() {
           </div>
         ) : (
           <div className="text-center py-16">
-            <p className="text-muted-foreground text-lg" data-testid="text-no-featured-products">
+            <p className="text-gray-600 text-lg" data-testid="text-no-featured-products">
               No featured products available at the moment.
             </p>
           </div>
