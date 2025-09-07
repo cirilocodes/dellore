@@ -174,3 +174,99 @@ html {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* Advanced Animations for Complex Motion Effects */
+@keyframes rotateFloat {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0px);
+  }
+  33% {
+    transform: rotate(120deg) translateY(-10px);
+  }
+  66% {
+    transform: rotate(240deg) translateY(-5px);
+  }
+}
+
+@keyframes morphingGlow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.1), 0 0 40px rgba(0, 0, 0, 0.05);
+    border-radius: 50%;
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.15), 0 0 80px rgba(0, 0, 0, 0.1);
+    border-radius: 30%;
+  }
+}
+
+@keyframes parallaxFloat {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-15px) translateX(5px) rotate(1deg);
+  }
+  50% {
+    transform: translateY(-10px) translateX(-3px) rotate(-0.5deg);
+  }
+  75% {
+    transform: translateY(-5px) translateX(2px) rotate(0.5deg);
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float {
+  animation: floatGentle 6s ease-in-out infinite;
+}
+
+.animate-rotate-float {
+  animation: rotateFloat 20s linear infinite;
+}
+
+.animate-morphing-glow {
+  animation: morphingGlow 8s ease-in-out infinite;
+}
+
+.animate-parallax-float {
+  animation: parallaxFloat 12s ease-in-out infinite;
+}
+
+/* Complex 3D transforms */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.transform-3d {
+  transform-style: preserve-3d;
+}
+
+/* Smooth scrolling reveal with scale and rotate */
+.complex-reveal {
+  opacity: 0;
+  transform: translateY(50px) rotateX(15deg) scale(0.9);
+  transition: all 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.complex-reveal.revealed {
+  opacity: 1;
+  transform: translateY(0) rotateX(0deg) scale(1);
+}
+
+/* Interactive hover effects */
+.luxury-3d-hover {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-style: preserve-3d;
+}
+
+.luxury-3d-hover:hover {
+  transform: translateY(-10px) rotateX(5deg) rotateY(-2deg) scale(1.02);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15), 0 5px 15px rgba(0, 0, 0, 0.1);
+}
