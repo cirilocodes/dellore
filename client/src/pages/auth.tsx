@@ -337,7 +337,7 @@ export default function AuthPage() {
                           id="address-line-1"
                           type="text"
                           placeholder="Street address"
-                          value={registerData.addressLine1}
+                          value={registerData.addressLine1 || ""}
                           onChange={(e) => setRegisterData({ ...registerData, addressLine1: e.target.value })}
                           className="pl-10"
                           data-testid="input-address-1"
