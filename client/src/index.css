@@ -5,96 +5,49 @@
 @tailwind utilities;
 
 :root {
-  /* Dellore Brand Colors - Minimal Luxe */
-  --dellore-warm-taupe: hsl(34, 28%, 66%); /* #D2B48C */
-  --dellore-matte-black: hsl(0, 0%, 11%); /* #1C1C1C */
-  --dellore-soft-beige: hsl(60, 56%, 94%); /* #F5F5DC */
-  --dellore-champagne-gold: hsl(41, 67%, 89%); /* #F7E7CE */
-  
-  /* Light theme using Dellore colors */
-  --background: var(--dellore-soft-beige);
-  --foreground: var(--dellore-matte-black);
-  --card: hsl(60, 56%, 97%);
-  --card-foreground: var(--dellore-matte-black);
-  --popover: hsl(60, 56%, 97%);
-  --popover-foreground: var(--dellore-matte-black);
-  --primary: var(--dellore-warm-taupe);
-  --primary-foreground: var(--dellore-matte-black);
-  --secondary: var(--dellore-champagne-gold);
-  --secondary-foreground: var(--dellore-matte-black);
-  --muted: hsl(41, 67%, 92%);
-  --muted-foreground: hsl(0, 0%, 25%);
-  --accent: var(--dellore-warm-taupe);
-  --accent-foreground: var(--dellore-matte-black);
+  /* Clean, sophisticated color palette */
+  --background: hsl(0, 0%, 98%);
+  --foreground: hsl(0, 0%, 8%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(0, 0%, 8%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(0, 0%, 8%);
+  --primary: hsl(0, 0%, 8%);
+  --primary-foreground: hsl(0, 0%, 98%);
+  --secondary: hsl(0, 0%, 96%);
+  --secondary-foreground: hsl(0, 0%, 8%);
+  --muted: hsl(0, 0%, 94%);
+  --muted-foreground: hsl(0, 0%, 45%);
+  --accent: hsl(0, 0%, 8%);
+  --accent-foreground: hsl(0, 0%, 98%);
   --destructive: hsl(0, 63%, 61%);
-  --destructive-foreground: var(--dellore-soft-beige);
-  --border: hsl(41, 67%, 85%);
-  --input: hsl(41, 67%, 85%);
-  --ring: var(--dellore-warm-taupe);
-  --success: hsl(162, 63%, 55%);
-  --warning: hsl(43, 84%, 57%);
-  --danger: hsl(0, 63%, 61%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --border: hsl(0, 0%, 90%);
+  --input: hsl(0, 0%, 90%);
+  --ring: hsl(0, 0%, 8%);
   --radius: 0.5rem;
-  
-  /* Chart colors */
-  --chart-1: hsl(222, 10%, 55%);
-  --chart-2: hsl(162, 63%, 55%);
-  --chart-3: hsl(43, 84%, 57%);
-  --chart-4: hsl(147, 79%, 42%);
-  --chart-5: hsl(340, 75%, 51%);
-  
-  /* Sidebar colors */
-  --sidebar: hsl(40, 20%, 99%);
-  --sidebar-foreground: hsl(240, 8%, 4%);
-  --sidebar-primary: hsl(222, 10%, 55%);
-  --sidebar-primary-foreground: hsl(40, 20%, 97%);
-  --sidebar-accent: hsl(222, 10%, 55%);
-  --sidebar-accent-foreground: hsl(40, 20%, 97%);
-  --sidebar-border: hsl(40, 8%, 87%);
-  --sidebar-ring: hsl(222, 10%, 55%);
 }
 
 .dark {
-  /* Dark theme using Dellore colors */
-  --background: var(--dellore-matte-black);
-  --foreground: var(--dellore-soft-beige);
-  --card: hsl(0, 0%, 8%);
-  --card-foreground: var(--dellore-soft-beige);
-  --popover: hsl(0, 0%, 8%);
-  --popover-foreground: var(--dellore-soft-beige);
-  --primary: var(--dellore-champagne-gold);
-  --primary-foreground: var(--dellore-matte-black);
-  --secondary: hsl(34, 28%, 20%);
-  --secondary-foreground: var(--dellore-soft-beige);
+  --background: hsl(0, 0%, 8%);
+  --foreground: hsl(0, 0%, 98%);
+  --card: hsl(0, 0%, 10%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --popover: hsl(0, 0%, 10%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --primary: hsl(0, 0%, 98%);
+  --primary-foreground: hsl(0, 0%, 8%);
+  --secondary: hsl(0, 0%, 15%);
+  --secondary-foreground: hsl(0, 0%, 98%);
   --muted: hsl(0, 0%, 15%);
-  --muted-foreground: hsl(34, 28%, 55%);
-  --accent: var(--dellore-champagne-gold);
-  --accent-foreground: var(--dellore-matte-black);
+  --muted-foreground: hsl(0, 0%, 65%);
+  --accent: hsl(0, 0%, 98%);
+  --accent-foreground: hsl(0, 0%, 8%);
   --destructive: hsl(0, 63%, 61%);
-  --destructive-foreground: var(--dellore-soft-beige);
-  --border: hsl(0, 0%, 18%);
-  --input: hsl(0, 0%, 18%);
-  --ring: var(--dellore-champagne-gold);
-  --success: hsl(162, 63%, 55%);
-  --warning: hsl(43, 84%, 57%);
-  --danger: hsl(0, 63%, 61%);
-  
-  /* Chart colors */
-  --chart-1: hsl(222, 10%, 78%);
-  --chart-2: hsl(162, 63%, 55%);
-  --chart-3: hsl(43, 84%, 57%);
-  --chart-4: hsl(147, 79%, 42%);
-  --chart-5: hsl(340, 75%, 51%);
-  
-  /* Sidebar colors */
-  --sidebar: hsl(240, 6%, 7%);
-  --sidebar-foreground: hsl(40, 8%, 97%);
-  --sidebar-primary: hsl(222, 10%, 78%);
-  --sidebar-primary-foreground: hsl(240, 8%, 4%);
-  --sidebar-accent: hsl(222, 10%, 78%);
-  --sidebar-accent-foreground: hsl(240, 8%, 4%);
-  --sidebar-border: hsl(240, 6%, 12%);
-  --sidebar-ring: hsl(222, 10%, 78%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --border: hsl(0, 0%, 20%);
+  --input: hsl(0, 0%, 20%);
+  --ring: hsl(0, 0%, 98%);
 }
 
 @layer base {
@@ -116,152 +69,90 @@
 }
 
 @layer components {
-  /* Dellore brand gradients */
-  .brand-gradient {
-    background: linear-gradient(135deg, var(--dellore-champagne-gold) 0%, var(--dellore-warm-taupe) 100%);
-  }
-  
-  .brand-gradient-dark {
-    background: linear-gradient(135deg, var(--dellore-warm-taupe) 0%, var(--dellore-matte-black) 100%);
-  }
-  
-  /* Paint splash background effects */
-  .paint-splash-bg {
-    position: relative;
-    background: var(--dellore-soft-beige);
-  }
-  
-  .paint-splash-bg::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: 
-      radial-gradient(ellipse 800px 600px at 20% 30%, var(--dellore-champagne-gold) 0%, transparent 50%),
-      radial-gradient(ellipse 600px 400px at 80% 70%, var(--dellore-warm-taupe) 0%, transparent 50%),
-      radial-gradient(ellipse 400px 300px at 50% 50%, var(--dellore-champagne-gold) 0%, transparent 60%);
-    opacity: 0.6;
-    filter: blur(2px);
-  }
-  
-  .paint-splash-bg::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: 
-      radial-gradient(circle 300px at 10% 80%, var(--dellore-warm-taupe) 0%, transparent 40%),
-      radial-gradient(circle 200px at 90% 20%, var(--dellore-champagne-gold) 0%, transparent 50%),
-      radial-gradient(circle 250px at 60% 90%, var(--dellore-warm-taupe) 0%, transparent 45%);
-    opacity: 0.4;
-    filter: blur(4px);
-  }
-
-  /* Diamond accent for brand logo */
-  .diamond-accent::after {
-    content: "◊";
-    display: inline-block;
-    margin-left: 0.25rem;
-    color: var(--accent);
-    font-size: 0.8em;
-    transform: translateY(-0.1em);
-  }
-
-  /* Hover lift effect for cards */
-  .hover-lift {
-    transition: all 0.3s ease;
-  }
-
-  .hover-lift:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.25);
-  }
-
-  .dark .hover-lift:hover {
-    box-shadow: 0 20px 40px -12px rgba(255, 255, 255, 0.1);
-  }
-
-  /* Text shadow for hero text */
-  .text-shadow {
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-  }
-
-  .dark .text-shadow {
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-  }
-}
-
-@layer utilities {
-  /* Smooth scroll reveal animations */
-  .scroll-reveal {
+  /* Professional scroll reveal animations */
+  .fade-in-up {
     opacity: 0;
     transform: translateY(30px);
-    transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
+    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
   }
   
-  .scroll-reveal.revealed {
+  .fade-in-up.animate {
     opacity: 1;
     transform: translateY(0);
   }
   
-  .scroll-reveal-left {
+  .fade-in-left {
     opacity: 0;
     transform: translateX(-30px);
-    transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
+    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
   }
   
-  .scroll-reveal-left.revealed {
+  .fade-in-left.animate {
     opacity: 1;
     transform: translateX(0);
   }
   
-  .scroll-reveal-right {
+  .fade-in-right {
     opacity: 0;
     transform: translateX(30px);
-    transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
+    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
   }
   
-  .scroll-reveal-right.revealed {
+  .fade-in-right.animate {
     opacity: 1;
     transform: translateX(0);
   }
   
-  .scroll-reveal-scale {
+  .scale-in {
     opacity: 0;
     transform: scale(0.95);
-    transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
+    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
   }
   
-  .scroll-reveal-scale.revealed {
+  .scale-in.animate {
     opacity: 1;
     transform: scale(1);
   }
   
-  /* Stagger scroll reveals */
-  .stagger-reveal > *:nth-child(1) { transition-delay: 0.1s; }
-  .stagger-reveal > *:nth-child(2) { transition-delay: 0.2s; }
-  .stagger-reveal > *:nth-child(3) { transition-delay: 0.3s; }
-  .stagger-reveal > *:nth-child(4) { transition-delay: 0.4s; }
-  .stagger-reveal > *:nth-child(5) { transition-delay: 0.5s; }
-  .stagger-reveal > *:nth-child(6) { transition-delay: 0.6s; }
+  /* Staggered animations */
+  .stagger > *:nth-child(1) { transition-delay: 0.1s; }
+  .stagger > *:nth-child(2) { transition-delay: 0.2s; }
+  .stagger > *:nth-child(3) { transition-delay: 0.3s; }
+  .stagger > *:nth-child(4) { transition-delay: 0.4s; }
+  .stagger > *:nth-child(5) { transition-delay: 0.5s; }
+  .stagger > *:nth-child(6) { transition-delay: 0.6s; }
+  
+  /* Luxury hover effects */
+  .luxury-hover {
+    transition: all 0.3s ease;
+  }
+  
+  .luxury-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+  }
+  
+  /* Professional button styles */
+  .btn-primary {
+    @apply bg-black text-white px-8 py-3 font-medium tracking-wide transition-all duration-300;
+  }
+  
+  .btn-primary:hover {
+    @apply bg-gray-800 shadow-lg;
+  }
+  
+  .btn-outline {
+    @apply border border-black text-black px-8 py-3 font-medium tracking-wide transition-all duration-300;
+  }
+  
+  .btn-outline:hover {
+    @apply bg-black text-white;
+  }
 }
 
-/* Subtle floating animation */
-@keyframes floatGentle {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.animate-float {
-  animation: floatGentle 6s ease-in-out infinite;
+/* Smooth scroll behavior */
+html {
+  scroll-behavior: smooth;
 }
 
 /* Custom scrollbar */
@@ -278,38 +169,8 @@
   border-radius: 3px;
 }
 
-/* Smooth scroll behavior */
-html {
-  scroll-behavior: smooth;
-}
-
-/* Intersection observer for scroll animations */
-.scroll-trigger {
-  opacity: 0;
-  transform: translateY(30px);
-  transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.scroll-trigger.animate {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 /* Focus styles for accessibility */
 *:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-
-/* Ensure good contrast for text */
-.text-contrast-safe {
-  color: var(--foreground);
-  background-color: var(--background);
-}
-
-/* Print styles */
-@media print {
-  .no-print {
-    display: none !important;
-  }
 }

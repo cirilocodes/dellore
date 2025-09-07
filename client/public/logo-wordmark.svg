@@ -1,27 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100" fill="currentColor">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 60" fill="currentColor">
+  <defs>
+    <style>
+      .dellore-text { font-family: 'Cormorant Garamond', serif; font-weight: 300; }
+    </style>
+  </defs>
+  
   <!-- D -->
-  <path d="M20 20 L20 80 L45 80 C65 80 80 65 80 50 C80 35 65 20 45 20 Z M35 30 L45 30 C58 30 65 37 65 50 C65 63 58 70 45 70 L35 70 Z" />
+  <path class="dellore-text" d="M10 10 L10 50 L25 50 C35 50 45 40 45 30 C45 20 35 10 25 10 Z M18 18 L25 18 C30 18 37 22 37 30 C37 38 30 42 25 42 L18 42 Z" />
   
   <!-- e -->
-  <path d="M95 35 C110 35 120 45 120 60 C120 75 110 80 95 80 C80 80 70 70 70 55 C70 40 80 35 95 35 Z M95 45 C87 45 80 50 80 55 C80 65 87 70 95 70 C103 70 110 65 110 55 C110 50 103 45 95 45 Z M80 57 L110 57" stroke-width="2"/>
+  <path class="dellore-text" d="M55 25 C65 25 70 30 70 40 C70 50 65 50 55 50 C45 50 40 45 40 35 C40 25 45 25 55 25 Z M55 32 C50 32 47 35 47 35 C47 40 50 43 55 43 C60 43 63 40 63 35 C63 35 60 32 55 32 Z M47 37 L63 37" stroke-width="1"/>
   
   <!-- l -->
-  <path d="M135 20 L135 80 L150 80 L150 30 L165 30 L165 20 Z" />
+  <path class="dellore-text" d="M80 10 L80 50 L88 50 L88 18 L95 18 L95 10 Z" />
   
   <!-- l -->
-  <path d="M175 20 L175 80 L190 80 L190 30 L205 30 L205 20 Z" />
+  <path class="dellore-text" d="M105 10 L105 50 L113 50 L113 18 L120 18 L120 10 Z" />
   
-  <!-- Star and Arrow Ligature (between ll and re) -->
-  <g transform="translate(220, 50)">
-    <!-- 8-pointed star -->
-    <path d="M0 -12 L3 -3 L12 -3 L6 3 L9 12 L0 6 L-9 12 L-6 3 L-12 -3 L-3 -3 Z" />
-    <!-- Arrow pointing right -->
-    <path d="M15 0 L25 -4 L25 -1 L35 -1 L35 1 L25 1 L25 4 Z" />
+  <!-- Star/Arrow Ligature -->
+  <g transform="translate(135, 30)">
+    <path d="M0 -8 L2 -2 L8 -2 L4 2 L6 8 L0 4 L-6 8 L-4 2 L-8 -2 L-2 -2 Z" />
+    <path d="M12 0 L20 -2 L20 2 Z" />
   </g>
   
   <!-- r -->
-  <path d="M265 35 L265 80 L280 80 L280 60 L295 60 C305 60 315 55 315 45 C315 35 305 35 295 35 Z M280 45 L295 45 C300 45 305 47 305 50 C305 53 300 55 295 55 L280 55 Z M285 55 L310 80 L325 80 L300 55" />
+  <path class="dellore-text" d="M165 25 L165 50 L173 50 L173 37 L180 37 C185 37 190 35 190 30 C190 25 185 25 180 25 Z M173 32 L180 32 C182 32 183 33 183 35 C183 37 182 38 180 38 L173 38 Z M175 38 L185 50 L195 50 L183 38" />
   
   <!-- e -->
-  <path d="M340 35 C355 35 365 45 365 60 C365 75 355 80 340 80 C325 80 315 70 315 55 C315 40 325 35 340 35 Z M340 45 C332 45 325 50 325 55 C325 65 332 70 340 70 C348 70 355 65 355 55 C355 50 348 45 340 45 Z M325 57 L355 57" stroke-width="2"/>
+  <path class="dellore-text" d="M205 25 C215 25 220 30 220 40 C220 50 215 50 205 50 C195 50 190 45 190 35 C190 25 195 25 205 25 Z M205 32 C200 32 197 35 197 35 C197 40 200 43 205 43 C210 43 213 40 213 35 C213 35 210 32 205 32 Z M197 37 L213 37" stroke-width="1"/>
 </svg>
