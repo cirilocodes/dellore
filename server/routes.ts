@@ -433,6 +433,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== ADMIN COLLECTION MANAGEMENT ROUTES =====
+  app.get('/api/admin/collections', requireAdmin, async (req, res) => {
+    try {
+      const { search } = req.query;
+      const collections = await storage.getAdminCollections({
+        search: search as string,
+      });
+      res.json(collections);
+    } catch (error) {
+      console.error("Error fetching admin collections:", error);
+      res.status(500).json({ message: "Failed to fetch collections" });
+    }
+  });
+
+  app.get('/api/admin/collection-stats', requireAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getCollectionStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching collection stats:", error);
+      res.status(500).json({ message: "Failed to fetch collection stats" });
+    }
+  });
+
+  app.post('/api/admin/collections', requireAdmin, async (req, res) => {
+    try {
+      const validatedData = insertCollectionSchema.parse(req.body);
+      const collection = await storage.createCollection(validatedData);
+      res.json(collection);
+    } catch (error) {
+      console.error("Error creating collection:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid collection data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to create collection" });
+      }
+    }
+  });
+
+  app.put('/api/admin/collections/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertCollectionSchema.partial().parse(req.body);
+      const collection = await storage.updateCollection(id, validatedData);
+      res.json(collection);
+    } catch (error) {
+      console.error("Error updating collection:", error);
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid collection data", errors: error.errors });
+      } else {
+        res.status(500).json({ message: "Failed to update collection" });
+      }
+    }
+  });
+
+  app.delete('/api/admin/collections/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteCollection(id);
+      res.json({ message: "Collection deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting collection:", error);
+      res.status(500).json({ message: "Failed to delete collection" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

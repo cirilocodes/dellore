@@ -55,10 +55,16 @@ export interface IStorage {
   getProductBySlug(slug: string): Promise<SelectProduct | null>;
   createProduct(product: InsertProduct): Promise<SelectProduct>;
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<SelectProduct>;
+  deleteProduct(id: string): Promise<void>;
   
   // Collections
   getCollections(): Promise<SelectCollection[]>;
+  getAdminCollections(filters?: { search?: string }): Promise<SelectCollection[]>;
   getCollection(id: string): Promise<SelectCollection | null>;
+  createCollection(collection: InsertCollection): Promise<SelectCollection>;
+  updateCollection(id: string, collection: Partial<InsertCollection>): Promise<SelectCollection>;
+  deleteCollection(id: string): Promise<void>;
+  getCollectionStats(): Promise<Record<string, { productCount: number; totalValue: number }>>;
   
   // Featured Products
   getFeaturedProducts(): Promise<(SelectFeaturedProduct & { product: SelectProduct })[]>;
@@ -270,14 +276,85 @@ export class DatabaseStorage implements IStorage {
     return updatedProduct;
   }
 
+  async deleteProduct(id: string): Promise<void> {
+    await db.delete(products).where(eq(products.id, id));
+  }
+
   // Collections
   async getCollections(): Promise<SelectCollection[]> {
     return await db.select().from(collections).where(eq(collections.isActive, true)).orderBy(asc(collections.sortOrder));
   }
 
+  async getAdminCollections(filters?: { search?: string }): Promise<SelectCollection[]> {
+    let conditions = [];
+    
+    // Search functionality
+    if (filters?.search) {
+      const searchTerm = `%${filters.search.toLowerCase()}%`;
+      conditions.push(sql`(LOWER(${collections.name}) LIKE ${searchTerm} OR LOWER(${collections.description}) LIKE ${searchTerm})`);
+    }
+    
+    // Build query
+    let query = db.select().from(collections);
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+    
+    return await query.orderBy(desc(collections.createdAt));
+  }
+
   async getCollection(id: string): Promise<SelectCollection | null> {
     const [collection] = await db.select().from(collections).where(eq(collections.id, id));
     return collection || null;
+  }
+
+  async createCollection(collection: InsertCollection): Promise<SelectCollection> {
+    const [newCollection] = await db.insert(collections).values({
+      ...collection,
+      id: sql`gen_random_uuid()`,
+      slug: collection.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
+    }).returning();
+    return newCollection;
+  }
+
+  async updateCollection(id: string, collection: Partial<InsertCollection>): Promise<SelectCollection> {
+    const [updatedCollection] = await db
+      .update(collections)
+      .set({
+        ...collection,
+        slug: collection.name ? collection.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') : undefined,
+        updatedAt: new Date(),
+      })
+      .where(eq(collections.id, id))
+      .returning();
+    return updatedCollection;
+  }
+
+  async deleteCollection(id: string): Promise<void> {
+    await db.delete(collections).where(eq(collections.id, id));
+  }
+
+  async getCollectionStats(): Promise<Record<string, { productCount: number; totalValue: number }>> {
+    const stats = await db
+      .select({
+        collectionId: products.collectionId,
+        productCount: count(products.id),
+        totalValue: sql<number>`COALESCE(SUM(${products.basePrice}::numeric), 0)`,
+      })
+      .from(products)
+      .where(eq(products.isActive, true))
+      .groupBy(products.collectionId);
+
+    return stats.reduce((acc, stat) => {
+      if (stat.collectionId) {
+        acc[stat.collectionId] = {
+          productCount: stat.productCount,
+          totalValue: Number(stat.totalValue),
+        };
+      }
+      return acc;
+    }, {} as Record<string, { productCount: number; totalValue: number }>);
   }
 
   // Featured Products
