@@ -28,11 +28,11 @@ export default function Landing() {
         </button>
       </div>
       
+      <FashionRunway />
       <BrandVision />
       <FeaturedProducts />
       <BrandStory />
       <CollectionsPreview />
-      <FashionRunway />
       <Footer />
     </div>
   );
