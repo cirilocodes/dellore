@@ -1589,6 +1589,226 @@ export class DatabaseStorage implements IStorage {
     // 3. Update both priorities in the database
   }
 
+  // Financial Reporting
+  getFinancialStats(filters?: { range?: string; start_date?: string; end_date?: string }): Promise<{
+    totalRevenue: number;
+    monthlyRevenue: number;
+    revenueGrowth: number;
+    totalOrders: number;
+    monthlyOrders: number;
+    ordersGrowth: number;
+    averageOrderValue: number;
+    aovGrowth: number;
+    totalCustomers: number;
+    monthlyCustomers: number;
+    customerGrowth: number;
+    netProfit: number;
+    profitMargin: number;
+    totalExpenses: number;
+    refundRate: number;
+  }>;
+  getSalesData(filters?: { range?: string; start_date?: string; end_date?: string }): Promise<Array<{
+    date: string;
+    revenue: number;
+    orders: number;
+    customers: number;
+  }>>;
+  getProductPerformance(filters?: { range?: string; start_date?: string; end_date?: string }): Promise<Array<{
+    id: string;
+    name: string;
+    revenue: number;
+    unitsSold: number;
+    averagePrice: number;
+    profitMargin: number;
+    category: string;
+  }>>;
+  getPaymentMethodsData(filters?: { range?: string; start_date?: string; end_date?: string }): Promise<Array<{
+    method: string;
+    amount: number;
+    percentage: number;
+    transactions: number;
+  }>>;
+  getCustomerSegments(filters?: { range?: string; start_date?: string; end_date?: string }): Promise<Array<{
+    segment: string;
+    count: number;
+    revenue: number;
+    averageOrderValue: number;
+    percentage: number;
+  }>>;
+
+  async getFinancialStats(filters?: { range?: string; start_date?: string; end_date?: string }): Promise<{
+    totalRevenue: number;
+    monthlyRevenue: number;
+    revenueGrowth: number;
+    totalOrders: number;
+    monthlyOrders: number;
+    ordersGrowth: number;
+    averageOrderValue: number;
+    aovGrowth: number;
+    totalCustomers: number;
+    monthlyCustomers: number;
+    customerGrowth: number;
+    netProfit: number;
+    profitMargin: number;
+    totalExpenses: number;
+    refundRate: number;
+  }> {
+    // For now, return mock financial data
+    // In a real implementation, this would query orders, customers, and financial tables
+    return {
+      totalRevenue: 145280.50,
+      monthlyRevenue: 24850.75,
+      revenueGrowth: 12.5,
+      totalOrders: 892,
+      monthlyOrders: 148,
+      ordersGrowth: 8.3,
+      averageOrderValue: 162.90,
+      aovGrowth: 3.7,
+      totalCustomers: 567,
+      monthlyCustomers: 89,
+      customerGrowth: 15.2,
+      netProfit: 29056.10,
+      profitMargin: 20.0,
+      totalExpenses: 116224.40,
+      refundRate: 2.3,
+    };
+  }
+
+  async getSalesData(filters?: { range?: string; start_date?: string; end_date?: string }): Promise<Array<{
+    date: string;
+    revenue: number;
+    orders: number;
+    customers: number;
+  }>> {
+    // For now, return mock sales trend data
+    // In a real implementation, this would aggregate sales data by date
+    const mockSalesData = [];
+    const days = filters?.range === '7d' ? 7 : filters?.range === '90d' ? 90 : 30;
+    
+    for (let i = days - 1; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      
+      mockSalesData.push({
+        date: date.toISOString().split('T')[0],
+        revenue: Math.random() * 2000 + 500,
+        orders: Math.floor(Math.random() * 20 + 5),
+        customers: Math.floor(Math.random() * 15 + 3),
+      });
+    }
+    
+    return mockSalesData;
+  }
+
+  async getProductPerformance(filters?: { range?: string; start_date?: string; end_date?: string }): Promise<Array<{
+    id: string;
+    name: string;
+    revenue: number;
+    unitsSold: number;
+    averagePrice: number;
+    profitMargin: number;
+    category: string;
+  }>> {
+    // Get actual products from database and create performance data
+    const productsData = await db.select({
+      id: products.id,
+      name: products.name,
+      price: products.price,
+      category: products.category,
+    }).from(products)
+      .where(eq(products.status, 'published'))
+      .limit(20);
+
+    return productsData.map((product, index) => ({
+      id: product.id,
+      name: product.name,
+      revenue: Math.random() * 5000 + 1000,
+      unitsSold: Math.floor(Math.random() * 100 + 10),
+      averagePrice: Number(product.price),
+      profitMargin: Math.random() * 40 + 10,
+      category: product.category || 'General',
+    })).sort((a, b) => b.revenue - a.revenue);
+  }
+
+  async getPaymentMethodsData(filters?: { range?: string; start_date?: string; end_date?: string }): Promise<Array<{
+    method: string;
+    amount: number;
+    percentage: number;
+    transactions: number;
+  }>> {
+    // For now, return mock payment methods data
+    // In a real implementation, this would query payment transactions
+    const totalAmount = 45280;
+    return [
+      {
+        method: 'Credit Card',
+        amount: totalAmount * 0.65,
+        percentage: 65.0,
+        transactions: 342,
+      },
+      {
+        method: 'Mobile Money',
+        amount: totalAmount * 0.25,
+        percentage: 25.0,
+        transactions: 156,
+      },
+      {
+        method: 'Bank Transfer',
+        amount: totalAmount * 0.08,
+        percentage: 8.0,
+        transactions: 45,
+      },
+      {
+        method: 'Cash on Delivery',
+        amount: totalAmount * 0.02,
+        percentage: 2.0,
+        transactions: 12,
+      },
+    ];
+  }
+
+  async getCustomerSegments(filters?: { range?: string; start_date?: string; end_date?: string }): Promise<Array<{
+    segment: string;
+    count: number;
+    revenue: number;
+    averageOrderValue: number;
+    percentage: number;
+  }>> {
+    // For now, return mock customer segment data
+    // In a real implementation, this would analyze customer behavior and purchase patterns
+    const totalCustomers = 567;
+    return [
+      {
+        segment: 'VIP Customers',
+        count: Math.floor(totalCustomers * 0.15),
+        revenue: 58112.20,
+        averageOrderValue: 285.40,
+        percentage: 15.0,
+      },
+      {
+        segment: 'Regular Customers',
+        count: Math.floor(totalCustomers * 0.35),
+        revenue: 72640.30,
+        averageOrderValue: 165.80,
+        percentage: 35.0,
+      },
+      {
+        segment: 'Occasional Buyers',
+        count: Math.floor(totalCustomers * 0.30),
+        revenue: 18950.75,
+        averageOrderValue: 95.20,
+        percentage: 30.0,
+      },
+      {
+        segment: 'New Customers',
+        count: Math.floor(totalCustomers * 0.20),
+        revenue: 12576.25,
+        averageOrderValue: 78.50,
+        percentage: 20.0,
+      },
+    ];
+  }
+
   // Cart
   async getCart(userId?: string, sessionId?: string): Promise<SelectCart | null> {
     if (userId) {

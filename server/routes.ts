@@ -800,6 +800,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== ADMIN FINANCIAL REPORTING ROUTES =====
+  app.get('/api/admin/financial-stats', requireAdmin, async (req, res) => {
+    try {
+      const { range, start_date, end_date } = req.query;
+      const stats = await storage.getFinancialStats({
+        range: range as string,
+        start_date: start_date as string,
+        end_date: end_date as string,
+      });
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching financial stats:", error);
+      res.status(500).json({ message: "Failed to fetch financial statistics" });
+    }
+  });
+
+  app.get('/api/admin/sales-data', requireAdmin, async (req, res) => {
+    try {
+      const { range, start_date, end_date } = req.query;
+      const salesData = await storage.getSalesData({
+        range: range as string,
+        start_date: start_date as string,
+        end_date: end_date as string,
+      });
+      res.json(salesData);
+    } catch (error) {
+      console.error("Error fetching sales data:", error);
+      res.status(500).json({ message: "Failed to fetch sales data" });
+    }
+  });
+
+  app.get('/api/admin/product-performance', requireAdmin, async (req, res) => {
+    try {
+      const { range, start_date, end_date } = req.query;
+      const productPerformance = await storage.getProductPerformance({
+        range: range as string,
+        start_date: start_date as string,
+        end_date: end_date as string,
+      });
+      res.json(productPerformance);
+    } catch (error) {
+      console.error("Error fetching product performance:", error);
+      res.status(500).json({ message: "Failed to fetch product performance" });
+    }
+  });
+
+  app.get('/api/admin/payment-methods', requireAdmin, async (req, res) => {
+    try {
+      const { range, start_date, end_date } = req.query;
+      const paymentMethods = await storage.getPaymentMethodsData({
+        range: range as string,
+        start_date: start_date as string,
+        end_date: end_date as string,
+      });
+      res.json(paymentMethods);
+    } catch (error) {
+      console.error("Error fetching payment methods:", error);
+      res.status(500).json({ message: "Failed to fetch payment methods data" });
+    }
+  });
+
+  app.get('/api/admin/customer-segments', requireAdmin, async (req, res) => {
+    try {
+      const { range, start_date, end_date } = req.query;
+      const customerSegments = await storage.getCustomerSegments({
+        range: range as string,
+        start_date: start_date as string,
+        end_date: end_date as string,
+      });
+      res.json(customerSegments);
+    } catch (error) {
+      console.error("Error fetching customer segments:", error);
+      res.status(500).json({ message: "Failed to fetch customer segments" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
