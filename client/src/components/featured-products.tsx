@@ -20,9 +20,34 @@ interface FeaturedProduct {
 }
 
 export function FeaturedProducts() {
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [scrollY, setScrollY] = useState(0);
+  
   const { data: featuredProducts, isLoading } = useQuery<FeaturedProduct[]>({
     queryKey: ["/api/featured-products"],
   });
+  
+  useEffect(() => {
+    const handleScroll = () => setScrollY(window.scrollY);
+    const handleMouseMove = (e: MouseEvent) => {
+      const rect = document.getElementById('featured-container')?.getBoundingClientRect();
+      if (rect) {
+        setMousePosition({
+          x: ((e.clientX - rect.left) / rect.width - 0.5) * 25,
+          y: ((e.clientY - rect.top) / rect.height - 0.5) * 25,
+        });
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    const container = document.getElementById('featured-container');
+    container?.addEventListener('mousemove', handleMouseMove);
+    
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      container?.removeEventListener('mousemove', handleMouseMove);
+    };
+  }, []);
 
   if (isLoading) {
     return (
@@ -71,31 +96,6 @@ export function FeaturedProducts() {
       );
     });
   };
-
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [scrollY, setScrollY] = useState(0);
-  
-  useEffect(() => {
-    const handleScroll = () => setScrollY(window.scrollY);
-    const handleMouseMove = (e: MouseEvent) => {
-      const rect = document.getElementById('featured-container')?.getBoundingClientRect();
-      if (rect) {
-        setMousePosition({
-          x: ((e.clientX - rect.left) / rect.width - 0.5) * 25,
-          y: ((e.clientY - rect.top) / rect.height - 0.5) * 25,
-        });
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    const container = document.getElementById('featured-container');
-    container?.addEventListener('mousemove', handleMouseMove);
-    
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      container?.removeEventListener('mousemove', handleMouseMove);
-    };
-  }, []);
 
   return (
     <section className="relative py-32 bg-gradient-to-br from-white via-gray-50 to-white overflow-hidden" id="featured-container">
