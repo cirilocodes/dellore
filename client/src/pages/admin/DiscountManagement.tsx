@@ -219,14 +219,13 @@ export default function AdminDiscountManagement() {
   };
 
   const duplicateDiscount = (discount: Discount) => {
-    const duplicatedData = {
+    const { id, ...duplicatedData } = {
       ...discount,
       code: `${discount.code}_COPY`,
       name: `${discount.name} (Copy)`,
       usageCount: 0,
       isActive: false,
     };
-    delete duplicatedData.id;
     createDiscountMutation.mutate(duplicatedData);
   };
 
