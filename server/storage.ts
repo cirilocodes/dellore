@@ -40,7 +40,10 @@ export interface IStorage {
   // Users
   getUser(id: string): Promise<User | null>;
   getUserByEmail(email: string): Promise<User | null>;
+  getUserByResetToken(token: string): Promise<User | null>;
+  getUserByVerificationToken(token: string): Promise<User | null>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: string, user: Partial<User>): Promise<User>;
   upsertUser(user: { id: string; email: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<User>;
   
   // Products
@@ -126,6 +129,28 @@ export class DatabaseStorage implements IStorage {
         .returning();
       return newUser;
     }
+  }
+
+  async getUserByResetToken(token: string): Promise<User | null> {
+    const [user] = await db.select().from(users).where(eq(users.passwordResetToken, token));
+    return user || null;
+  }
+
+  async getUserByVerificationToken(token: string): Promise<User | null> {
+    const [user] = await db.select().from(users).where(eq(users.emailVerificationToken, token));
+    return user || null;
+  }
+
+  async updateUser(id: string, userData: Partial<User>): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        ...userData,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
   }
 
   // Products

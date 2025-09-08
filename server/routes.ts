@@ -14,7 +14,11 @@ import {
   insertWishlistSchema,
   insertReviewSchema,
   insertFeaturedProductSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from "@shared/schema";
+import { emailService } from "./emailService";
+import bcrypt from "bcryptjs";
 
 // Admin middleware 
 function requireAdmin(req: any, res: any, next: any) {
@@ -61,6 +65,118 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.json({ message: "Logged out successfully" });
     });
+  });
+
+  // Password Reset Routes
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    try {
+      const { email } = forgotPasswordSchema.parse(req.body);
+      
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        // Return success even if user doesn't exist for security
+        return res.json({ message: "If that email exists, you'll receive a password reset link" });
+      }
+
+      const token = emailService.generateSecureToken();
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+      
+      // Store reset token (would use the passwordResetTokens table when DB is updated)
+      await storage.updateUser(user.id, {
+        passwordResetToken: token,
+        passwordResetExpires: expiresAt,
+      });
+
+      // Send password reset email
+      await emailService.sendPasswordResetEmail(
+        email, 
+        token, 
+        `${user.firstName} ${user.lastName}`
+      );
+
+      res.json({ message: "If that email exists, you'll receive a password reset link" });
+    } catch (error) {
+      console.error("Password reset error:", error);
+      res.status(500).json({ message: "Failed to process password reset request" });
+    }
+  });
+
+  app.post('/api/auth/reset-password', async (req, res) => {
+    try {
+      const { token, password } = resetPasswordSchema.parse(req.body);
+      
+      const user = await storage.getUserByResetToken(token);
+      if (!user || !user.passwordResetExpires || user.passwordResetExpires < new Date()) {
+        return res.status(400).json({ message: "Invalid or expired reset token" });
+      }
+
+      const hashedPassword = await bcrypt.hash(password, 12);
+      
+      await storage.updateUser(user.id, {
+        password: hashedPassword,
+        passwordResetToken: null,
+        passwordResetExpires: null,
+      });
+
+      res.json({ message: "Password successfully reset" });
+    } catch (error) {
+      console.error("Password reset error:", error);
+      res.status(500).json({ message: "Failed to reset password" });
+    }
+  });
+
+  // Email Verification Routes
+  app.post('/api/auth/send-verification', isAuthenticated, async (req, res) => {
+    try {
+      const userClaims = (req.user as any)?.claims;
+      const user = await storage.getUser(userClaims.sub);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      if (user.emailVerified) {
+        return res.json({ message: "Email already verified" });
+      }
+
+      const token = emailService.generateSecureToken();
+      
+      await storage.updateUser(user.id, {
+        emailVerificationToken: token,
+      });
+
+      await emailService.sendEmailVerificationEmail(
+        user.email, 
+        token, 
+        `${user.firstName} ${user.lastName}`
+      );
+
+      res.json({ message: "Verification email sent" });
+    } catch (error) {
+      console.error("Email verification error:", error);
+      res.status(500).json({ message: "Failed to send verification email" });
+    }
+  });
+
+  app.post('/api/auth/verify-email', async (req, res) => {
+    try {
+      const { token } = req.body;
+      
+      const user = await storage.getUserByVerificationToken(token);
+      if (!user) {
+        return res.status(400).json({ message: "Invalid verification token" });
+      }
+
+      await storage.updateUser(user.id, {
+        emailVerified: true,
+        emailVerificationToken: null,
+      });
+
+      res.json({ message: "Email successfully verified" });
+    } catch (error) {
+      console.error("Email verification error:", error);
+      res.status(500).json({ message: "Failed to verify email" });
+    }
   });
 
   // Products
