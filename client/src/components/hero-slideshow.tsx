@@ -11,21 +11,21 @@ interface SlideData {
 
 const slides: SlideData[] = [
   {
-    image: "https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
+    image: "https://images.unsplash.com/photo-1594736797933-d0401ba2fe65?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
     title: "Summer Luxe",
     subtitle: "Redefining elegance for the modern wardrobe",
     cta: "Shop Now",
     href: "/collections?season=summer"
   },
   {
-    image: "https://images.unsplash.com/photo-1531482615713-2afd69097998?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
+    image: "https://images.unsplash.com/photo-1580618672591-eb180b1a973f?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
     title: "Signature Pieces",
     subtitle: "Timeless designs that speak volumes",
     cta: "Discover",
     href: "/collections?filter=signature"
   },
   {
-    image: "https://images.unsplash.com/photo-1506629905607-66b3b4c9e069?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
+    image: "https://images.unsplash.com/photo-1594736797933-d0401ba2fe65?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
     title: "Urban Essentials",
     subtitle: "Contemporary fashion for city life",
     cta: "Explore",

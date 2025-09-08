@@ -5,7 +5,6 @@ import { BrandVision } from "@/components/brand-vision";
 import { FeaturedProducts } from "@/components/featured-products";
 import { BrandStory } from "@/components/brand-story";
 import { CollectionsPreview } from "@/components/collections-preview";
-import { FashionRunway } from "@/components/fashion-runway";
 import { Footer } from "@/components/footer";
 import { useState } from "react";
 
@@ -28,7 +27,6 @@ export default function Landing() {
         </button>
       </div>
       
-      <FashionRunway />
       <BrandVision />
       <FeaturedProducts />
       <BrandStory />

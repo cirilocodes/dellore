@@ -93,13 +93,11 @@ export function Navigation() {
               className="flex items-center" 
               data-testid="logo-home"
             >
-              <img 
-                src="@assets/Dellore_1757297270011.jpg" 
-                alt="Dellore" 
-                className={`h-8 transition-all duration-300 ${
-                  scrolled ? 'filter invert' : 'filter invert opacity-90'
-                }`}
-              />
+              <div className={`text-2xl font-display font-light tracking-wider transition-all duration-300 ${
+                scrolled ? 'text-white' : 'text-white opacity-90'
+              }`}>
+                Dellore
+              </div>
             </Link>
           </div>
 
