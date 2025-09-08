@@ -32,7 +32,7 @@ export const sessions = pgTable(
 export const users = pgTable("users", {
   id: varchar("id").primaryKey(),
   email: varchar("email").unique().notNull(),
-  password: varchar("password").notNull(),
+  password: varchar("password"),
   firstName: varchar("first_name").notNull(),
   lastName: varchar("last_name").notNull(),
   phone: varchar("phone"),
@@ -44,8 +44,45 @@ export const users = pgTable("users", {
   postalCode: varchar("postal_code"),
   country: varchar("country").default("Ghana"),
   role: varchar("role").default("user"), // user, admin
+  emailVerified: boolean("email_verified").default(false),
+  emailVerificationToken: varchar("email_verification_token"),
+  passwordResetToken: varchar("password_reset_token"),
+  passwordResetExpires: timestamp("password_reset_expires"),
+  lastLoginAt: timestamp("last_login_at"),
+  isGuest: boolean("is_guest").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Password reset tokens table
+export const passwordResetTokens = pgTable("password_reset_tokens", {
+  id: uuid("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  token: varchar("token").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  used: boolean("used").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Email verification tokens table
+export const emailVerificationTokens = pgTable("email_verification_tokens", {
+  id: uuid("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  token: varchar("token").notNull().unique(),
+  email: varchar("email").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  used: boolean("used").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Social logins table
+export const socialLogins = pgTable("social_logins", {
+  id: uuid("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  provider: varchar("provider").notNull(), // 'google', 'facebook', etc.
+  providerId: varchar("provider_id").notNull(),
+  email: varchar("email"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Collections table
@@ -400,3 +437,40 @@ export const registerUserSchema = insertUserSchema.extend({
   path: ["confirmPassword"],
 });
 export type RegisterUser = z.infer<typeof registerUserSchema>;
+
+// Password reset schemas
+export const insertPasswordResetTokenSchema = createInsertSchema(passwordResetTokens).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertPasswordResetToken = z.infer<typeof insertPasswordResetTokenSchema>;
+export type SelectPasswordResetToken = typeof passwordResetTokens.$inferSelect;
+
+export const resetPasswordSchema = z.object({
+  token: z.string(),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+});
+
+// Email verification schemas
+export const insertEmailVerificationTokenSchema = createInsertSchema(emailVerificationTokens).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertEmailVerificationToken = z.infer<typeof insertEmailVerificationTokenSchema>;
+export type SelectEmailVerificationToken = typeof emailVerificationTokens.$inferSelect;
+
+// Social login schemas
+export const insertSocialLoginSchema = createInsertSchema(socialLogins).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertSocialLogin = z.infer<typeof insertSocialLoginSchema>;
+export type SelectSocialLogin = typeof socialLogins.$inferSelect;
