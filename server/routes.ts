@@ -474,6 +474,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== ADMIN ORDER MANAGEMENT ROUTES =====
+  app.get('/api/admin/orders', requireAdmin, async (req, res) => {
+    try {
+      const { search, status } = req.query;
+      const orders = await storage.getAdminOrders({
+        search: search as string,
+        status: status as string,
+      });
+      res.json(orders);
+    } catch (error) {
+      console.error("Error fetching admin orders:", error);
+      res.status(500).json({ message: "Failed to fetch orders" });
+    }
+  });
+
+  app.put('/api/admin/orders/:id/status', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { status, trackingNumber, notes } = req.body;
+      
+      if (!status) {
+        return res.status(400).json({ message: "Status is required" });
+      }
+      
+      const validStatuses = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+      
+      await storage.updateOrderStatus(id, status, trackingNumber, notes);
+      res.json({ message: "Order status updated successfully" });
+    } catch (error) {
+      console.error("Error updating order status:", error);
+      res.status(500).json({ message: "Failed to update order status" });
+    }
+  });
+
+  app.post('/api/admin/orders/:id/notify', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { type } = req.body;
+      
+      if (!type || !['email', 'sms'].includes(type)) {
+        return res.status(400).json({ message: "Invalid notification type" });
+      }
+      
+      await storage.sendOrderNotification(id, type);
+      res.json({ message: "Notification sent successfully" });
+    } catch (error) {
+      console.error("Error sending order notification:", error);
+      res.status(500).json({ message: "Failed to send notification" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

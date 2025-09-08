@@ -97,6 +97,30 @@ export interface IStorage {
     revenue: number;
     orders: number;
   }>>;
+
+  // Order Management
+  getAdminOrders(filters?: { search?: string; status?: string }): Promise<Array<{
+    id: string;
+    customerName: string;
+    customerEmail: string;
+    total: number;
+    status: string;
+    createdAt: string;
+    shippingAddress: string;
+    phone?: string;
+    items: Array<{
+      id: string;
+      productName: string;
+      quantity: number;
+      price: number;
+      variantInfo?: string;
+    }>;
+    paymentMethod: string;
+    trackingNumber?: string;
+    notes?: string;
+  }>>;
+  updateOrderStatus(orderId: string, status: string, trackingNumber?: string, notes?: string): Promise<void>;
+  sendOrderNotification(orderId: string, type: 'email' | 'sms'): Promise<void>;
   
   // Cart
   getCart(userId?: string, sessionId?: string): Promise<SelectCart | null>;
@@ -506,6 +530,145 @@ export class DatabaseStorage implements IStorage {
       revenue: Number(row.revenue),
       orders: row.orders,
     }));
+  }
+
+  // Order Management
+  async getAdminOrders(filters?: { search?: string; status?: string }): Promise<Array<{
+    id: string;
+    customerName: string;
+    customerEmail: string;
+    total: number;
+    status: string;
+    createdAt: string;
+    shippingAddress: string;
+    phone?: string;
+    items: Array<{
+      id: string;
+      productName: string;
+      quantity: number;
+      price: number;
+      variantInfo?: string;
+    }>;
+    paymentMethod: string;
+    trackingNumber?: string;
+    notes?: string;
+  }>> {
+    let conditions = [];
+    
+    // Search functionality
+    if (filters?.search) {
+      const searchTerm = `%${filters.search.toLowerCase()}%`;
+      conditions.push(sql`(
+        LOWER(${orders.id}) LIKE ${searchTerm} OR 
+        LOWER(${users.name}) LIKE ${searchTerm} OR 
+        LOWER(${users.email}) LIKE ${searchTerm} OR
+        LOWER(${orders.guestName}) LIKE ${searchTerm} OR
+        LOWER(${orders.guestEmail}) LIKE ${searchTerm}
+      )`);
+    }
+    
+    // Status filter
+    if (filters?.status) {
+      conditions.push(eq(orders.status, filters.status));
+    }
+    
+    // Get orders with customer info
+    let query = db.select({
+      orderId: orders.id,
+      customerName: sql<string>`CASE 
+        WHEN ${users.name} IS NOT NULL THEN ${users.name}
+        ELSE COALESCE(${orders.guestName}, 'Guest Customer')
+      END`,
+      customerEmail: sql<string>`CASE 
+        WHEN ${users.email} IS NOT NULL THEN ${users.email}
+        ELSE COALESCE(${orders.guestEmail}, 'guest@example.com')
+      END`,
+      total: orders.total,
+      status: orders.status,
+      createdAt: orders.createdAt,
+      shippingAddress: orders.shippingAddress,
+      phone: sql<string>`CASE 
+        WHEN ${users.phone} IS NOT NULL THEN ${users.phone}
+        ELSE ${orders.guestPhone}
+      END`,
+      paymentMethod: orders.paymentMethod,
+      trackingNumber: orders.trackingNumber,
+      notes: orders.notes,
+    }).from(orders)
+      .leftJoin(users, eq(orders.userId, users.id));
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+    
+    const orderResults = await query.orderBy(desc(orders.createdAt));
+    
+    // Get order items for each order
+    const result = [];
+    for (const order of orderResults) {
+      const items = await db.select({
+        id: orderItems.id,
+        productName: products.name,
+        quantity: orderItems.quantity,
+        price: orderItems.price,
+        variantInfo: orderItems.variantInfo,
+      }).from(orderItems)
+        .leftJoin(products, eq(orderItems.productId, products.id))
+        .where(eq(orderItems.orderId, order.orderId));
+
+      result.push({
+        id: order.orderId,
+        customerName: order.customerName,
+        customerEmail: order.customerEmail,
+        total: Number(order.total),
+        status: order.status,
+        createdAt: order.createdAt.toISOString(),
+        shippingAddress: order.shippingAddress || '',
+        phone: order.phone || undefined,
+        items: items.map(item => ({
+          id: item.id,
+          productName: item.productName || 'Unknown Product',
+          quantity: item.quantity,
+          price: Number(item.price),
+          variantInfo: item.variantInfo || undefined,
+        })),
+        paymentMethod: order.paymentMethod || 'Unknown',
+        trackingNumber: order.trackingNumber || undefined,
+        notes: order.notes || undefined,
+      });
+    }
+    
+    return result;
+  }
+
+  async updateOrderStatus(orderId: string, status: string, trackingNumber?: string, notes?: string): Promise<void> {
+    const updateData: any = { status };
+    
+    if (trackingNumber !== undefined) {
+      updateData.trackingNumber = trackingNumber;
+    }
+    
+    if (notes !== undefined) {
+      updateData.notes = notes;
+    }
+    
+    updateData.updatedAt = new Date();
+    
+    await db.update(orders)
+      .set(updateData)
+      .where(eq(orders.id, orderId));
+  }
+
+  async sendOrderNotification(orderId: string, type: 'email' | 'sms'): Promise<void> {
+    // This would integrate with email/SMS service
+    // For now, we'll just log the notification
+    console.log(`Sending ${type} notification for order ${orderId}`);
+    
+    // In a real implementation, this would:
+    // 1. Get order details
+    // 2. Get customer contact info
+    // 3. Send email via SendGrid or SMS via Twilio
+    // 4. Log the notification in the database
   }
 
   // Cart
