@@ -10,25 +10,25 @@ interface RunwayItem {
 
 const runwayItems: RunwayItem[] = [
   {
-    image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80",
+    image: "https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80",
     title: "Milano Blazer",
     category: "OUTERWEAR",
     price: "$890"
   },
   {
-    image: "https://images.unsplash.com/photo-1566479179817-c2e93c97d5b6?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80", 
+    image: "https://images.unsplash.com/photo-1531482615713-2afd69097998?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80", 
     title: "Signature Dress",
     category: "EVENING",
     price: "$1,250"
   },
   {
-    image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80",
+    image: "https://images.unsplash.com/photo-1506629905607-66b3b4c9e069?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80",
     title: "Urban Ensemble",
     category: "READY-TO-WEAR", 
     price: "$675"
   },
   {
-    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80",
+    image: "https://images.unsplash.com/photo-1564694202779-bc908c327862?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80",
     title: "Classic Trench",
     category: "OUTERWEAR",
     price: "$1,100"

@@ -11,21 +11,21 @@ interface SlideData {
 
 const slides: SlideData[] = [
   {
-    image: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
-    title: "Winter Collection",
+    image: "https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
+    title: "Summer Luxe",
     subtitle: "Redefining elegance for the modern wardrobe",
     cta: "Shop Now",
-    href: "/collections?season=winter"
+    href: "/collections?season=summer"
   },
   {
-    image: "https://images.unsplash.com/photo-1469334031218-e382a71b716b?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
+    image: "https://images.unsplash.com/photo-1531482615713-2afd69097998?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
     title: "Signature Pieces",
     subtitle: "Timeless designs that speak volumes",
     cta: "Discover",
     href: "/collections?filter=signature"
   },
   {
-    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
+    image: "https://images.unsplash.com/photo-1506629905607-66b3b4c9e069?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
     title: "Urban Essentials",
     subtitle: "Contemporary fashion for city life",
     cta: "Explore",
@@ -195,21 +195,24 @@ export function HeroSlideshow() {
         ))}
       </div>
 
-      {/* Geometric Accent Elements */}
+      {/* Enhanced Interactive Geometric Elements */}
       <div className="absolute inset-0 pointer-events-none z-5">
-        {[...Array(6)].map((_, i) => (
+        {[...Array(8)].map((_, i) => (
           <div
             key={i}
-            className="absolute border border-white/10 transition-all duration-500"
+            className="absolute border border-white/15 transition-all duration-300 hover:border-white/30"
             style={{
-              width: `${60 + i * 20}px`,
-              height: `${60 + i * 20}px`,
-              left: `${10 + i * 15}%`,
-              top: `${20 + (i % 2) * 50}%`,
-              transform: `rotate(${45 + i * 15}deg) translate(${mousePosition.x * (i + 1) * 0.1}px, ${mousePosition.y * (i + 1) * 0.1}px)`,
-              clipPath: i % 2 === 0 
+              width: `${40 + i * 15}px`,
+              height: `${40 + i * 15}px`,
+              left: `${5 + i * 12}%`,
+              top: `${15 + (i % 3) * 30}%`,
+              transform: `rotate(${45 + i * 15}deg) translate(${mousePosition.x * (i + 1) * 0.3}px, ${mousePosition.y * (i + 1) * 0.2}px) scale(${1 + Math.abs(mousePosition.x) * 0.01}) skew(${mousePosition.x * 0.1}deg, ${mousePosition.y * 0.05}deg)`,
+              clipPath: i % 3 === 0 
                 ? 'polygon(50% 0%, 0% 100%, 100% 100%)' 
-                : 'polygon(0% 0%, 100% 0%, 50% 100%)',
+                : i % 3 === 1 
+                ? 'polygon(0% 0%, 100% 0%, 50% 100%)'
+                : 'polygon(0% 50%, 50% 0%, 100% 50%, 50% 100%)',
+              opacity: 0.6 + Math.abs(mousePosition.x + mousePosition.y) * 0.01,
             }}
           />
         ))}

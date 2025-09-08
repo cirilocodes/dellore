@@ -96,33 +96,38 @@ export function HeroBrand() {
           ></div>
         </div>
 
-        {/* High-Fashion Silhouettes */}
+        {/* High-Fashion Silhouettes with Diverse Models */}
         <div 
-          className="absolute top-1/6 right-8 opacity-20 group"
+          className="absolute top-1/6 right-8 opacity-20 group cursor-none"
           style={{
-            transform: `translateY(${scrollY * 0.4}px) rotateY(${mousePosition.x * 0.2}deg) rotateX(${mousePosition.y * 0.1}deg)`,
+            transform: `translateY(${scrollY * 0.4}px) rotateY(${mousePosition.x * 0.3}deg) rotateX(${mousePosition.y * 0.2}deg) scale(${1 + Math.abs(mousePosition.x) * 0.02})`,
           }}
         >
           <div className="relative overflow-hidden" style={{ clipPath: 'polygon(0 0, 100% 15%, 85% 100%, 0% 85%)' }}>
             <img 
-              src="https://images.unsplash.com/photo-1566479179817-c2e93c97d5b6?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
+              src="https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
               alt=""
               className="w-64 h-80 object-cover transition-all duration-700 grayscale group-hover:grayscale-0"
             />
-            <div className="absolute inset-0 bg-gradient-to-br from-black/40 via-transparent to-white/20 mix-blend-overlay"></div>
+            <div 
+              className="absolute inset-0 bg-gradient-to-br from-black/40 via-transparent to-white/20 mix-blend-overlay transition-all duration-300"
+              style={{
+                opacity: 0.8 + Math.abs(mousePosition.x) * 0.2,
+              }}
+            ></div>
             <div className="absolute inset-0 border border-white/10 group-hover:border-gold/30 transition-all duration-500"></div>
           </div>
         </div>
 
         <div 
-          className="absolute bottom-1/6 left-8 opacity-15 group"
+          className="absolute bottom-1/6 left-8 opacity-15 group cursor-none"
           style={{
-            transform: `translateY(${scrollY * -0.3}px) rotateY(${mousePosition.x * -0.15}deg)`,
+            transform: `translateY(${scrollY * -0.3}px) rotateY(${mousePosition.x * -0.2}deg) scale(${1 + Math.abs(mousePosition.y) * 0.02})`,
           }}
         >
           <div className="relative overflow-hidden" style={{ clipPath: 'polygon(15% 0, 100% 0, 100% 85%, 0% 100%)' }}>
             <img 
-              src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
+              src="https://images.unsplash.com/photo-1531482615713-2afd69097998?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
               alt=""
               className="w-56 h-72 object-cover transition-all duration-700 grayscale group-hover:grayscale-0"
             />
