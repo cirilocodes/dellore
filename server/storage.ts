@@ -80,7 +80,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(user: InsertUser): Promise<User> {
-    const [newUser] = await db.insert(users).values(user).returning();
+    const [newUser] = await db.insert(users).values({
+      ...user,
+      id: sql`gen_random_uuid()`,
+    }).returning();
     return newUser;
   }
 
@@ -127,7 +130,6 @@ export class DatabaseStorage implements IStorage {
 
   // Products
   async getProducts(filters?: { search?: string; collection?: string; minPrice?: number; maxPrice?: number; colors?: string[]; sortBy?: string }): Promise<SelectProduct[]> {
-    let baseQuery = db.select().from(products);
     let conditions = [eq(products.isActive, true)];
     
     // Apply filters
@@ -149,26 +151,19 @@ export class DatabaseStorage implements IStorage {
       conditions.push(sql`(LOWER(${products.name}) LIKE ${searchTerm} OR LOWER(${products.description}) LIKE ${searchTerm})`);
     }
     
-    let query = baseQuery.where(and(...conditions));
+    // Build query with ordering
+    let query = db.select().from(products).where(and(...conditions));
     
-    // Apply sorting
-    switch (filters?.sortBy) {
-      case 'price-low':
-        query = query.orderBy(sql`${products.basePrice}::numeric ASC`);
-        break;
-      case 'price-high':
-        query = query.orderBy(sql`${products.basePrice}::numeric DESC`);
-        break;
-      case 'name':
-        query = query.orderBy(asc(products.name));
-        break;
-      case 'newest':
-      default:
-        query = query.orderBy(desc(products.createdAt));
-        break;
+    // Apply sorting based on filter
+    if (filters?.sortBy === 'price-low') {
+      return await query.orderBy(sql`${products.basePrice}::numeric ASC`);
+    } else if (filters?.sortBy === 'price-high') {
+      return await query.orderBy(sql`${products.basePrice}::numeric DESC`);
+    } else if (filters?.sortBy === 'name') {
+      return await query.orderBy(asc(products.name));
+    } else {
+      return await query.orderBy(desc(products.createdAt));
     }
-    
-    return await query;
   }
 
   async getProduct(id: string): Promise<SelectProduct | null> {
@@ -242,7 +237,7 @@ export class DatabaseStorage implements IStorage {
 
   async addToCart(userId: string | null, sessionId: string | null, productId: string, variantId: string | null, quantity: number): Promise<void> {
     // Find or create cart
-    let cart = await this.getCart(userId, sessionId);
+    let cart = await this.getCart(userId || undefined, sessionId || undefined);
     
     if (!cart) {
       // Create new cart
