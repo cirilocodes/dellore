@@ -15,6 +15,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { ArrowLeft, Plus, X } from "lucide-react";
 import { z } from "zod";
 import MultiImageUploader from "@/components/MultiImageUploader";
+import VideoUploader from "@/components/VideoUploader";
 
 // Collection interface
 interface Collection {
@@ -34,6 +35,7 @@ const productFormSchema = z.object({
   compareAtPrice: z.string().optional(),
   collectionId: z.string().optional(),
   imageUrls: z.array(z.string()).optional(),
+  videoUrl: z.string().optional(),
   colors: z.array(z.string()).optional(),
   sizes: z.array(z.string()).optional(),
   stockQuantity: z.number().min(0, "Stock quantity must be 0 or greater"),
@@ -73,6 +75,12 @@ export default function AddProductPage() {
     isPrimary?: boolean;
     altText?: string;
   }>>([]);
+  const [video, setVideo] = useState<{
+    id: string;
+    url: string;
+    uploaded?: boolean;
+    name?: string;
+  } | null>(null);
   const [tempColor, setTempColor] = useState("");
   const [tempSize, setTempSize] = useState("");
   const [tempTag, setTempTag] = useState("");
@@ -123,6 +131,7 @@ export default function AddProductPage() {
         tags: [],
       });
       setImages([]);
+      setVideo(null);
     },
     onError: (error: any) => {
       toast({
@@ -136,12 +145,14 @@ export default function AddProductPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Convert images to imageUrls for backend
+    // Convert images to imageUrls and video to videoUrl for backend
     const imageUrls = images.map(img => img.url);
+    const videoUrl = video?.uploaded ? video.url : undefined;
     
     const productData = {
       ...formData,
-      imageUrls
+      imageUrls,
+      videoUrl
     };
     
     createProductMutation.mutate(productData);
@@ -386,6 +397,21 @@ export default function AddProductPage() {
                   maxImages={8}
                   maxFileSize={5 * 1024 * 1024} // 5MB
                   showAltText={true}
+                />
+              </div>
+
+              {/* Product Video */}
+              <div className="space-y-4">
+                <div>
+                  <Label>Product Video (Optional)</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Upload a video showcasing your product. This will help customers better understand the product.
+                  </p>
+                </div>
+                <VideoUploader
+                  video={video}
+                  onVideoChange={setVideo}
+                  maxFileSize={100 * 1024 * 1024} // 100MB
                 />
               </div>
 

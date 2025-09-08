@@ -183,6 +183,35 @@ export class ObjectStorageService {
     return { uploadURL, imageId };
   }
 
+  // Gets the upload URL for product videos
+  async getProductVideoUploadURL(): Promise<{
+    uploadURL: string;
+    videoId: string;
+  }> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) {
+      throw new Error(
+        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
+          "tool and set PRIVATE_OBJECT_DIR env var."
+      );
+    }
+
+    const videoId = randomUUID();
+    const fullPath = `${privateObjectDir}/product-videos/${videoId}`;
+
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+
+    // Sign URL for PUT method with TTL (longer for videos)
+    const uploadURL = await signObjectURL({
+      bucketName,
+      objectName,
+      method: "PUT",
+      ttlSec: 1800, // 30 minutes for video uploads
+    });
+
+    return { uploadURL, videoId };
+  }
+
   // Gets the object entity file from the object path.
   async getObjectEntityFile(objectPath: string): Promise<File> {
     if (!objectPath.startsWith("/objects/")) {
@@ -305,6 +334,63 @@ export class ObjectStorageService {
   async deleteProductImage(imageId: string): Promise<void> {
     const imageFile = await this.getProductImageFile(imageId);
     await imageFile.delete();
+  }
+
+  // Gets product video file from video ID
+  async getProductVideoFile(videoId: string): Promise<File> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    const videoPath = `${privateObjectDir}/product-videos/${videoId}`;
+    const { bucketName, objectName } = parseObjectPath(videoPath);
+    const bucket = objectStorageClient.bucket(bucketName);
+    const videoFile = bucket.file(objectName);
+    const [exists] = await videoFile.exists();
+    if (!exists) {
+      throw new ObjectNotFoundError();
+    }
+    return videoFile;
+  }
+
+  // Normalizes product video path from upload URL to serve URL
+  normalizeProductVideoPath(rawPath: string): string {
+    if (!rawPath.startsWith("https://storage.googleapis.com/")) {
+      return rawPath;
+    }
+  
+    // Extract the path from the URL by removing query parameters and domain
+    const url = new URL(rawPath);
+    const rawObjectPath = url.pathname;
+  
+    let privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir.endsWith("/")) {
+      privateObjectDir = `${privateObjectDir}/`;
+    }
+  
+    if (!rawObjectPath.startsWith(`${privateObjectDir}product-videos/`)) {
+      return rawObjectPath;
+    }
+  
+    // Extract the video ID from the path
+    const videoId = rawObjectPath.slice(`${privateObjectDir}product-videos/`.length);
+    return `/api/product-videos/${videoId}`;
+  }
+
+  // Sets product video as public after upload
+  async setProductVideoPublic(videoId: string): Promise<string> {
+    const videoFile = await this.getProductVideoFile(videoId);
+    
+    const aclPolicy: ObjectAclPolicy = {
+      owner: "system",
+      visibility: "public",
+    };
+    
+    await setObjectAclPolicy(videoFile, aclPolicy);
+    return this.normalizeProductVideoPath(`${this.getPrivateObjectDir()}/product-videos/${videoId}`);
+  }
+
+  // Deletes a product video
+  async deleteProductVideo(videoId: string): Promise<void> {
+    const videoFile = await this.getProductVideoFile(videoId);
+    await videoFile.delete();
   }
 
   // Checks if the user can access the object entity.

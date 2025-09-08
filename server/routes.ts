@@ -1009,6 +1009,80 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== PRODUCT VIDEO UPLOAD ROUTES =====
+  app.post('/api/admin/product-videos/upload', requireAdmin, async (req, res) => {
+    try {
+      const ObjectStorageService = (await import('./objectStorage.js')).ObjectStorageService;
+      const objectStorageService = new ObjectStorageService();
+      const { uploadURL, videoId } = await objectStorageService.getProductVideoUploadURL();
+      res.json({ uploadURL, videoId });
+    } catch (error) {
+      console.error("Error getting product video upload URL:", error);
+      res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  app.post('/api/admin/product-videos/public', requireAdmin, async (req, res) => {
+    try {
+      const { videoId } = req.body;
+      const ObjectStorageService = (await import('./objectStorage.js')).ObjectStorageService;
+      const objectStorageService = new ObjectStorageService();
+      const videoUrl = await objectStorageService.setProductVideoPublic(videoId);
+      res.json({ videoUrl });
+    } catch (error) {
+      console.error("Error setting product video public:", error);
+      res.status(500).json({ message: "Failed to make video public" });
+    }
+  });
+
+  app.get('/api/product-videos/:videoId', async (req, res) => {
+    try {
+      const { videoId } = req.params;
+      const ObjectStorageService = (await import('./objectStorage.js')).ObjectStorageService;
+      const objectStorageService = new ObjectStorageService();
+      const videoFile = await objectStorageService.getProductVideoFile(videoId);
+      
+      // Check if video is public
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile: videoFile,
+        requestedPermission: (await import('./objectAcl.js')).ObjectPermission.READ,
+      });
+      
+      if (!canAccess) {
+        return res.status(404).json({ message: "Video not found" });
+      }
+      
+      // Set video-specific headers
+      const [metadata] = await videoFile.getMetadata();
+      res.set({
+        'Content-Type': metadata.contentType || 'video/mp4',
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'public, max-age=3600',
+      });
+      
+      await objectStorageService.downloadObject(videoFile, res);
+    } catch (error) {
+      console.error("Error serving product video:", error);
+      if (error.name === 'ObjectNotFoundError') {
+        return res.status(404).json({ message: "Video not found" });
+      }
+      res.status(500).json({ message: "Failed to serve video" });
+    }
+  });
+
+  app.delete('/api/admin/product-videos/:videoId', requireAdmin, async (req, res) => {
+    try {
+      const { videoId } = req.params;
+      const ObjectStorageService = (await import('./objectStorage.js')).ObjectStorageService;
+      const objectStorageService = new ObjectStorageService();
+      await objectStorageService.deleteProductVideo(videoId);
+      res.json({ message: "Video deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting product video:", error);
+      res.status(500).json({ message: "Failed to delete video" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

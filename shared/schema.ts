@@ -126,6 +126,7 @@ export const products = pgTable("products", {
   stockQuantity: integer("stock_quantity").default(0),
   lowStockThreshold: integer("low_stock_threshold").default(10),
   imageUrls: text("image_urls").array(),
+  videoUrl: text("video_url"),
   tags: text("tags").array(),
   sizes: text("sizes").array(),
   colors: text("colors").array(),
