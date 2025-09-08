@@ -11,11 +11,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { apiRequest } from "@/lib/queryClient";
-import { ArrowLeft, Plus, X } from "lucide-react";
+import { ArrowLeft, Plus, X, Package, Settings } from "lucide-react";
 import { z } from "zod";
 import MultiImageUploader from "@/components/MultiImageUploader";
 import VideoUploader from "@/components/VideoUploader";
+import VariantManager from "@/components/VariantManager";
 
 // Collection interface
 interface Collection {
@@ -81,6 +83,11 @@ export default function AddProductPage() {
     uploaded?: boolean;
     name?: string;
   } | null>(null);
+  const [createdProduct, setCreatedProduct] = useState<{
+    id: string;
+    name: string;
+    basePrice: number;
+  } | null>(null);
   const [tempColor, setTempColor] = useState("");
   const [tempSize, setTempSize] = useState("");
   const [tempTag, setTempTag] = useState("");
@@ -107,31 +114,22 @@ export default function AddProductPage() {
         throw new Error("Please fill in all required fields");
       }
       
-      await apiRequest("POST", "/api/products", productData);
+      const response = await apiRequest("POST", "/api/products", productData);
+      return response;
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       toast({
         title: "Product created",
-        description: "Product has been created successfully",
+        description: "Product has been created successfully. You can now manage variants.",
       });
-      // Reset form
-      setFormData({
-        name: "",
-        slug: "",
-        description: "",
-        shortDescription: "",
-        basePrice: "",
-        compareAtPrice: "",
-        collectionId: "",
-        stockQuantity: 0,
-        imageUrls: [],
-        colors: [],
-        sizes: [],
-        tags: [],
+      
+      // Set the created product for variant management
+      setCreatedProduct({
+        id: data.id,
+        name: formData.name,
+        basePrice: parseFloat(formData.basePrice),
       });
-      setImages([]);
-      setVideo(null);
     },
     onError: (error: any) => {
       toast({
@@ -249,10 +247,81 @@ export default function AddProductPage() {
 
         <Card className="max-w-4xl mx-auto">
           <CardHeader>
-            <CardTitle data-testid="text-product-form-title">Product Information</CardTitle>
+            <CardTitle data-testid="text-product-form-title">
+              {createdProduct ? "Product Management" : "Product Information"}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+            {createdProduct ? (
+              // Show variant management interface after product creation
+              <Tabs defaultValue="variants" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="variants" className="flex items-center gap-2">
+                    <Package className="h-4 w-4" />
+                    Manage Variants
+                  </TabsTrigger>
+                  <TabsTrigger value="details" className="flex items-center gap-2">
+                    <Settings className="h-4 w-4" />
+                    Product Details
+                  </TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="variants" className="mt-6">
+                  <VariantManager
+                    productId={createdProduct.id}
+                    productName={createdProduct.name}
+                    basePrice={createdProduct.basePrice}
+                  />
+                </TabsContent>
+                
+                <TabsContent value="details" className="mt-6">
+                  <div className="space-y-4">
+                    <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+                      <h3 className="font-semibold text-green-800 dark:text-green-200 mb-2">
+                        Product Created Successfully!
+                      </h3>
+                      <p className="text-green-700 dark:text-green-300 text-sm">
+                        Your product "{createdProduct.name}" has been created. You can now add variants with different sizes, colors, and materials.
+                      </p>
+                    </div>
+                    
+                    <div className="flex gap-4">
+                      <Button 
+                        onClick={() => {
+                          setCreatedProduct(null);
+                          setFormData({
+                            name: "",
+                            slug: "",
+                            description: "",
+                            shortDescription: "",
+                            basePrice: "",
+                            compareAtPrice: "",
+                            collectionId: "",
+                            stockQuantity: 0,
+                            imageUrls: [],
+                            colors: [],
+                            sizes: [],
+                            tags: [],
+                          });
+                          setImages([]);
+                          setVideo(null);
+                        }}
+                        variant="outline"
+                      >
+                        Create Another Product
+                      </Button>
+                      <Button asChild>
+                        <Link href="/admin/products">
+                          View All Products
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                </TabsContent>
+              </Tabs>
+            ) : (
+              // Show product creation form
+              <form onSubmit={handleSubmit} className="space-y-6">
               {/* Basic Information */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
@@ -544,18 +613,21 @@ export default function AddProductPage() {
                 )}
               </div>
 
-              {/* Submit Button */}
-              <div className="flex justify-end pt-6">
-                <Button
-                  type="submit"
-                  disabled={createProductMutation.isPending}
-                  className="min-w-[150px]"
-                  data-testid="button-create-product"
-                >
-                  {createProductMutation.isPending ? "Creating..." : "Create Product"}
-                </Button>
-              </div>
-            </form>
+                {/* Form Actions */}
+                <div className="flex justify-end space-x-2">
+                  <Button asChild variant="outline">
+                    <Link href="/admin/products">Cancel</Link>
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={createProductMutation.isPending}
+                    data-testid="button-create-product"
+                  >
+                    {createProductMutation.isPending ? "Creating..." : "Create Product"}
+                  </Button>
+                </div>
+              </form>
+            )}
           </CardContent>
         </Card>
       </div>

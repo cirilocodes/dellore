@@ -140,11 +140,19 @@ export const productVariants = pgTable("product_variants", {
   productId: uuid("product_id").references(() => products.id).notNull(),
   size: varchar("size"),
   color: varchar("color"),
-  sku: varchar("sku"),
+  material: varchar("material"),
+  sku: varchar("sku").unique(),
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  compareAtPrice: decimal("compare_at_price", { precision: 10, scale: 2 }),
   stockQuantity: integer("stock_quantity").default(0),
+  lowStockThreshold: integer("low_stock_threshold").default(5),
+  weight: decimal("weight", { precision: 8, scale: 3 }), // in kg
+  dimensions: jsonb("dimensions"), // {length, width, height}
+  imageUrls: text("image_urls").array(),
   isActive: boolean("is_active").default(true),
+  sortOrder: integer("sort_order").default(0),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Carts table

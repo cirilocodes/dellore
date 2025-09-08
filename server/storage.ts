@@ -57,6 +57,14 @@ export interface IStorage {
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<SelectProduct>;
   deleteProduct(id: string): Promise<void>;
   
+  // Product Variants
+  getVariants(productId: string): Promise<SelectProductVariant[]>;
+  getActiveVariants(productId: string): Promise<SelectProductVariant[]>;
+  getVariant(variantId: string): Promise<SelectProductVariant | null>;
+  createVariant(variant: InsertProductVariant): Promise<SelectProductVariant>;
+  updateVariant(variantId: string, variant: Partial<InsertProductVariant>): Promise<SelectProductVariant>;
+  deleteVariant(variantId: string): Promise<void>;
+  
   // Collections
   getCollections(): Promise<SelectCollection[]>;
   getCollection(id: string): Promise<SelectCollection | null>;
@@ -362,6 +370,55 @@ export class DatabaseStorage implements IStorage {
 
   async deleteProduct(id: string): Promise<void> {
     await db.delete(products).where(eq(products.id, id));
+  }
+
+  // Product Variants
+  async getVariants(productId: string): Promise<SelectProductVariant[]> {
+    return await db.select()
+      .from(productVariants)
+      .where(eq(productVariants.productId, productId))
+      .orderBy(asc(productVariants.sortOrder), asc(productVariants.createdAt));
+  }
+
+  async getActiveVariants(productId: string): Promise<SelectProductVariant[]> {
+    return await db.select()
+      .from(productVariants)
+      .where(and(eq(productVariants.productId, productId), eq(productVariants.isActive, true)))
+      .orderBy(asc(productVariants.sortOrder), asc(productVariants.createdAt));
+  }
+
+  async getVariant(variantId: string): Promise<SelectProductVariant | null> {
+    const [variant] = await db.select()
+      .from(productVariants)
+      .where(eq(productVariants.id, variantId));
+    return variant || null;
+  }
+
+  async createVariant(variant: InsertProductVariant): Promise<SelectProductVariant> {
+    const [newVariant] = await db.insert(productVariants)
+      .values({
+        ...variant,
+        id: sql`gen_random_uuid()`,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+    return newVariant;
+  }
+
+  async updateVariant(variantId: string, variantData: Partial<InsertProductVariant>): Promise<SelectProductVariant> {
+    const [updatedVariant] = await db.update(productVariants)
+      .set({
+        ...variantData,
+        updatedAt: new Date(),
+      })
+      .where(eq(productVariants.id, variantId))
+      .returning();
+    return updatedVariant;
+  }
+
+  async deleteVariant(variantId: string): Promise<void> {
+    await db.delete(productVariants).where(eq(productVariants.id, variantId));
   }
 
   // Collections

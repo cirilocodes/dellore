@@ -1083,6 +1083,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== PRODUCT VARIANT ROUTES =====
+  app.get('/api/admin/products/:productId/variants', requireAdmin, async (req, res) => {
+    try {
+      const { productId } = req.params;
+      const variants = await storage.getVariants(productId);
+      res.json(variants);
+    } catch (error) {
+      console.error("Error fetching variants:", error);
+      res.status(500).json({ message: "Failed to fetch variants" });
+    }
+  });
+
+  app.post('/api/admin/products/:productId/variants', requireAdmin, async (req, res) => {
+    try {
+      const { productId } = req.params;
+      const variantData = req.body;
+      
+      // Generate SKU if not provided
+      if (!variantData.sku) {
+        const product = await storage.getProduct(productId);
+        if (!product) {
+          return res.status(404).json({ message: "Product not found" });
+        }
+        
+        const productCode = product.name.substring(0, 3).toUpperCase();
+        const sizeCode = variantData.size ? variantData.size.substring(0, 2).toUpperCase() : 'NS';
+        const colorCode = variantData.color ? variantData.color.substring(0, 2).toUpperCase() : 'NC';
+        const randomCode = Math.random().toString(36).substring(2, 5).toUpperCase();
+        variantData.sku = `${productCode}-${sizeCode}${colorCode}-${randomCode}`;
+      }
+      
+      const variant = await storage.createVariant({
+        ...variantData,
+        productId,
+      });
+      
+      res.status(201).json(variant);
+    } catch (error) {
+      console.error("Error creating variant:", error);
+      res.status(500).json({ message: "Failed to create variant" });
+    }
+  });
+
+  app.put('/api/admin/products/:productId/variants/:variantId', requireAdmin, async (req, res) => {
+    try {
+      const { variantId } = req.params;
+      const variantData = req.body;
+      
+      const updatedVariant = await storage.updateVariant(variantId, variantData);
+      res.json(updatedVariant);
+    } catch (error) {
+      console.error("Error updating variant:", error);
+      res.status(500).json({ message: "Failed to update variant" });
+    }
+  });
+
+  app.delete('/api/admin/products/:productId/variants/:variantId', requireAdmin, async (req, res) => {
+    try {
+      const { variantId } = req.params;
+      await storage.deleteVariant(variantId);
+      res.json({ message: "Variant deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting variant:", error);
+      res.status(500).json({ message: "Failed to delete variant" });
+    }
+  });
+
+  app.post('/api/admin/products/:productId/variants/bulk-update', requireAdmin, async (req, res) => {
+    try {
+      const { updates } = req.body;
+      
+      for (const update of updates) {
+        await storage.updateVariant(update.variantId, update.data);
+      }
+      
+      res.json({ message: "Variants updated successfully" });
+    } catch (error) {
+      console.error("Error bulk updating variants:", error);
+      res.status(500).json({ message: "Failed to update variants" });
+    }
+  });
+
+  // Public variant routes for customer-facing functionality
+  app.get('/api/products/:productId/variants', async (req, res) => {
+    try {
+      const { productId } = req.params;
+      const variants = await storage.getActiveVariants(productId);
+      res.json(variants);
+    } catch (error) {
+      console.error("Error fetching product variants:", error);
+      res.status(500).json({ message: "Failed to fetch variants" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
