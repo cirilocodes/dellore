@@ -83,7 +83,7 @@ export function Navigation() {
           
           {/* Logo */}
           <div 
-            className="flex-shrink-0 transform transition-all duration-300"
+            className="flex-shrink-0 transform transition-all duration-300 -ml-6"
             style={{
               transform: `translate(${mousePosition.x * 0.2}px, ${mousePosition.y * 0.1}px)`,
             }}
