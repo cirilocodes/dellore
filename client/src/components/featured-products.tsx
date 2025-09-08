@@ -75,7 +75,7 @@ export function FeaturedProducts() {
     if (imageUrls && imageUrls.length > 0) {
       return imageUrls[0];
     }
-    return "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=800"; // Fashionable Black model
+    return "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=800"; // Fashionable Black male model
   };
 
   const formatPrice = (price: string) => {
