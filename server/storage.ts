@@ -43,8 +43,9 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   
   // Products
-  getProducts(): Promise<SelectProduct[]>;
+  getProducts(filters?: { search?: string; collection?: string; minPrice?: number; maxPrice?: number; colors?: string[]; sortBy?: string }): Promise<SelectProduct[]>;
   getProduct(id: string): Promise<SelectProduct | null>;
+  getProductBySlug(slug: string): Promise<SelectProduct | null>;
   createProduct(product: InsertProduct): Promise<SelectProduct>;
   updateProduct(id: string, product: Partial<InsertProduct>): Promise<SelectProduct>;
   
@@ -83,12 +84,67 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Products
-  async getProducts(): Promise<SelectProduct[]> {
-    return await db.select().from(products).where(eq(products.isActive, true)).orderBy(desc(products.createdAt));
+  async getProducts(filters?: { search?: string; collection?: string; minPrice?: number; maxPrice?: number; colors?: string[]; sortBy?: string }): Promise<SelectProduct[]> {
+    let query = db.select().from(products).where(eq(products.isActive, true));
+    
+    // Apply filters
+    if (filters?.collection && filters.collection !== 'all') {
+      query = query.where(and(
+        eq(products.isActive, true),
+        eq(products.collectionId, filters.collection)
+      ));
+    }
+    
+    if (filters?.minPrice) {
+      query = query.where(and(
+        eq(products.isActive, true),
+        sql`${products.basePrice}::numeric >= ${filters.minPrice}`
+      ));
+    }
+    
+    if (filters?.maxPrice) {
+      query = query.where(and(
+        eq(products.isActive, true),
+        sql`${products.basePrice}::numeric <= ${filters.maxPrice}`
+      ));
+    }
+    
+    // Search functionality
+    if (filters?.search) {
+      const searchTerm = `%${filters.search.toLowerCase()}%`;
+      query = query.where(and(
+        eq(products.isActive, true),
+        sql`(LOWER(${products.name}) LIKE ${searchTerm} OR LOWER(${products.description}) LIKE ${searchTerm})`
+      ));
+    }
+    
+    // Apply sorting
+    switch (filters?.sortBy) {
+      case 'price-low':
+        query = query.orderBy(sql`${products.basePrice}::numeric ASC`);
+        break;
+      case 'price-high':
+        query = query.orderBy(sql`${products.basePrice}::numeric DESC`);
+        break;
+      case 'name':
+        query = query.orderBy(asc(products.name));
+        break;
+      case 'newest':
+      default:
+        query = query.orderBy(desc(products.createdAt));
+        break;
+    }
+    
+    return await query;
   }
 
   async getProduct(id: string): Promise<SelectProduct | null> {
     const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product || null;
+  }
+
+  async getProductBySlug(slug: string): Promise<SelectProduct | null> {
+    const [product] = await db.select().from(products).where(eq(products.slug, slug));
     return product || null;
   }
 

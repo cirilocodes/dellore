@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchDropdown } from "@/components/search-dropdown";
 import { 
   Search, 
   Heart, 
@@ -136,20 +137,11 @@ export function Navigation() {
 
             {/* Search Bar - Center */}
             <div className="hidden md:flex flex-1 max-w-lg mx-8">
-              <div className="relative w-full">
-                <Search className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 ${
-                  scrolled ? 'text-gray-300' : 'text-gray-400'
-                }`} />
-                <Input 
-                  placeholder="Search for products, brands, and more..."
-                  className={`pl-10 pr-4 py-2 w-full rounded-full border-0 transition-all duration-300 ${
-                    scrolled 
-                      ? 'bg-white/10 text-white placeholder:text-gray-300 focus:bg-white/20' 
-                      : 'bg-white/20 text-white placeholder:text-gray-200 focus:bg-white/30'
-                  } focus:ring-1 focus:ring-white/50`}
-                  data-testid="search-input"
-                />
-              </div>
+              <SearchDropdown 
+                className="w-full"
+                placeholder="Search for products, brands, and more..."
+                scrolled={scrolled}
+              />
             </div>
 
             {/* Desktop Navigation */}

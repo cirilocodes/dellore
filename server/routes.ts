@@ -246,12 +246,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Products
   app.get('/api/products', async (req, res) => {
     try {
-      const status = req.query.status as string;
-      const products = await storage.getProducts(status ? { status } : undefined);
+      const { search, collection, minPrice, maxPrice, colors, sortBy } = req.query;
+      
+      const filters = {
+        search: search as string,
+        collection: collection as string,
+        minPrice: minPrice ? parseFloat(minPrice as string) : undefined,
+        maxPrice: maxPrice ? parseFloat(maxPrice as string) : undefined,
+        colors: colors ? (colors as string).split(',') : undefined,
+        sortBy: sortBy as string,
+      };
+      
+      // Remove undefined values
+      Object.keys(filters).forEach(key => 
+        filters[key as keyof typeof filters] === undefined && delete filters[key as keyof typeof filters]
+      );
+      
+      const products = await storage.getProducts(Object.keys(filters).length > 0 ? filters : undefined);
       res.json(products);
     } catch (error) {
       console.error("Error fetching products:", error);
       res.status(500).json({ message: "Failed to fetch products" });
+    }
+  });
+
+  // Search endpoint
+  app.get('/api/search', async (req, res) => {
+    try {
+      const { q, limit = 10 } = req.query;
+      
+      if (!q) {
+        return res.json({ products: [], collections: [] });
+      }
+      
+      const searchFilters = {
+        search: q as string,
+      };
+      
+      const products = await storage.getProducts(searchFilters);
+      const collections = await storage.getCollections();
+      
+      // Filter collections that match search term
+      const filteredCollections = collections.filter(collection => 
+        collection.name.toLowerCase().includes((q as string).toLowerCase()) ||
+        (collection.description && collection.description.toLowerCase().includes((q as string).toLowerCase()))
+      );
+      
+      res.json({
+        products: products.slice(0, parseInt(limit as string)),
+        collections: filteredCollections.slice(0, 5),
+      });
+    } catch (error) {
+      console.error("Error searching:", error);
+      res.status(500).json({ message: "Search failed" });
+    }
+  });
+
+  // Get product by slug
+  app.get('/api/products/slug/:slug', async (req, res) => {
+    try {
+      const { slug } = req.params;
+      const product = await storage.getProductBySlug(slug);
+      
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      
+      res.json(product);
+    } catch (error) {
+      console.error("Error fetching product by slug:", error);
+      res.status(500).json({ message: "Failed to fetch product" });
     }
   });
 

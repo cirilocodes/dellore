@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Product {
   id: string;
@@ -37,11 +38,25 @@ export default function Collections() {
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
+  const [sortBy, setSortBy] = useState<string>("newest");
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [desktopFiltersOpen, setDesktopFiltersOpen] = useState(true);
 
+  // Build query parameters for API
+  const buildQueryParams = () => {
+    const params: any = {};
+    if (searchQuery) params.search = searchQuery;
+    if (selectedCollection !== "all") params.collection = selectedCollection;
+    if (priceRange[0] > 100) params.minPrice = priceRange[0];
+    if (priceRange[1] < 500) params.maxPrice = priceRange[1];
+    if (selectedColors.length > 0) params.colors = selectedColors.join(',');
+    if (sortBy !== "newest") params.sortBy = sortBy;
+    return params;
+  };
+
   const { data: products, isLoading: productsLoading } = useQuery<Product[]>({
-    queryKey: ["/api/products"],
+    queryKey: ["/api/products", buildQueryParams()],
   });
 
   const { data: collections, isLoading: collectionsLoading } = useQuery<Collection[]>({
@@ -53,8 +68,18 @@ export default function Collections() {
     const urlParams = new URLSearchParams(window.location.search);
     const collectionParam = urlParams.get('collection');
     const filterParam = urlParams.get('filter');
+    const searchParam = urlParams.get('search');
+    const sortParam = urlParams.get('sort');
     const categoryParam = urlParams.get('category');
     const subcategoryParam = urlParams.get('subcategory');
+    
+    if (searchParam) {
+      setSearchQuery(searchParam);
+    }
+    
+    if (sortParam) {
+      setSortBy(sortParam);
+    }
     
     if (collectionParam && collections && collections.length > 0) {
       const collection = collections.find(c => c.slug === collectionParam);
@@ -65,7 +90,7 @@ export default function Collections() {
     
     // Handle specific filters like new-arrivals, featured
     if (filterParam === 'featured') {
-      // Could filter by featured products if we track that
+      setSortBy('featured');
     }
     
     // Handle category/subcategory filters by setting tags
@@ -77,18 +102,8 @@ export default function Collections() {
     }
   }, [location, collections]);
 
-  // Filter products based on selected criteria
-  const filteredProducts = products?.filter(product => {
-    const price = parseFloat(product.basePrice);
-    const priceInRange = price >= priceRange[0] && price <= priceRange[1];
-    
-    const collectionMatch = selectedCollection === "all" || product.collectionId === selectedCollection;
-    
-    const colorMatch = selectedColors.length === 0 || 
-      (product.colors && product.colors.some(color => selectedColors.includes(color)));
-    
-    return priceInRange && collectionMatch && colorMatch;
-  }) || [];
+  // Products are now filtered on the server side
+  const filteredProducts = products || [];
 
   const availableColors = ["Black", "White", "Nude", "Metallic", "Gold", "Silver", "Brown", "Navy", "Gray"];
   const availableSizes = ["XS", "S", "M", "L", "XL", "XXL", "EU 36", "EU 38", "EU 40", "EU 42", "EU 44", "EU 46"];
@@ -210,8 +225,27 @@ export default function Collections() {
               </Sheet>
             </div>
             
-            <div className="text-sm text-muted-foreground">
-              {filteredProducts.length} products
+            <div className="flex items-center space-x-4">
+              <div className="text-sm text-muted-foreground">
+                {filteredProducts.length} products
+              </div>
+              
+              {/* Sort Dropdown */}
+              <div className="hidden sm:flex items-center space-x-2">
+                <Label className="text-sm font-medium whitespace-nowrap">Sort by:</Label>
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="newest">Newest</SelectItem>
+                    <SelectItem value="name">Name A-Z</SelectItem>
+                    <SelectItem value="price-low">Price Low-High</SelectItem>
+                    <SelectItem value="price-high">Price High-Low</SelectItem>
+                    <SelectItem value="featured">Featured</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
         </div>
