@@ -1454,7 +1454,7 @@ export class DatabaseStorage implements IStorage {
   }>> {
     // For now, create mock featured products data based on existing products
     // In a real implementation, this would query a featured_products table
-    const products = await db.select({
+    const productsData = await db.select({
       id: products.id,
       name: products.name,
       price: products.price,
@@ -1463,7 +1463,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(products.status, 'published'))
       .limit(20);
 
-    const mockFeaturedProducts = products.map((product, index) => {
+    const mockFeaturedProducts = productsData.map((product, index) => {
       const categories: Array<'hero' | 'trending' | 'new_arrivals' | 'bestsellers' | 'recommended' | 'sale'> = 
         ['hero', 'trending', 'new_arrivals', 'bestsellers', 'recommended', 'sale'];
       
