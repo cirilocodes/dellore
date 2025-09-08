@@ -287,7 +287,7 @@ export default function AddProductPage() {
                     <SelectValue placeholder="Select a collection category" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">No collection</SelectItem>
+                    <SelectItem value="none">No collection</SelectItem>
                     {collections.map((collection) => (
                       <SelectItem key={collection.id} value={collection.id}>
                         {collection.name}

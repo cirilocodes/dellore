@@ -48,7 +48,7 @@ interface Order {
 
 export default function AdminOrderManagement() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const { toast } = useToast();
@@ -60,7 +60,7 @@ export default function AdminOrderManagement() {
     queryFn: async () => {
       const params = new URLSearchParams();
       if (searchTerm) params.append('search', searchTerm);
-      if (statusFilter) params.append('status', statusFilter);
+      if (statusFilter && statusFilter !== 'all') params.append('status', statusFilter);
       const response = await fetch(`/api/admin/orders?${params}`);
       if (!response.ok) throw new Error('Failed to fetch orders');
       return response.json() as Promise<Order[]>;
@@ -232,7 +232,7 @@ export default function AdminOrderManagement() {
                   <SelectValue placeholder="All statuses" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All statuses</SelectItem>
+                  <SelectItem value="all">All statuses</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>
                   <SelectItem value="processing">Processing</SelectItem>
                   <SelectItem value="shipped">Shipped</SelectItem>
@@ -246,7 +246,7 @@ export default function AdminOrderManagement() {
                 variant="outline" 
                 onClick={() => {
                   setSearchTerm("");
-                  setStatusFilter("");
+                  setStatusFilter("all");
                 }}
                 data-testid="button-clear-filters"
               >
@@ -366,7 +366,7 @@ export default function AdminOrderManagement() {
                   <Package className="h-12 w-12 mx-auto text-gray-400 mb-4" />
                   <h3 className="text-lg font-semibold mb-2">No orders found</h3>
                   <p className="text-gray-600 dark:text-gray-400">
-                    {searchTerm || statusFilter ? "Try adjusting your filters" : "Orders will appear here once customers start placing them"}
+                    {searchTerm || (statusFilter && statusFilter !== 'all') ? "Try adjusting your filters" : "Orders will appear here once customers start placing them"}
                   </p>
                 </div>
               )}

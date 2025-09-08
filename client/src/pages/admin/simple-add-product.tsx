@@ -502,7 +502,7 @@ export default function SimpleAddProductPage() {
                       <SelectValue placeholder="Select collection" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">No collection</SelectItem>
+                      <SelectItem value="none">No collection</SelectItem>
                       {collections.map((collection) => (
                         <SelectItem key={collection.id} value={collection.id}>
                           {collection.name}
