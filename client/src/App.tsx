@@ -28,6 +28,7 @@ import AdminDiscountManagement from "@/pages/admin/DiscountManagement";
 import AdminFeaturedProductsManagement from "@/pages/admin/FeaturedProductsManagement";
 import AdminFinancialReporting from "@/pages/admin/FinancialReporting";
 import AdminContentManagement from "@/pages/admin/ContentManagement";
+import AdminReviewsPage from "@/pages/admin/reviews";
 import CheckoutPage from "@/pages/checkout";
 import Collections from "@/pages/collections/index";
 import ProductPage from "@/pages/collections/product";
@@ -72,6 +73,7 @@ function Router() {
       <Route path="/admin/featured-products-management" component={AdminFeaturedProductsManagement} />
       <Route path="/admin/financial-reporting" component={AdminFinancialReporting} />
       <Route path="/admin/content-management" component={AdminContentManagement} />
+      <Route path="/admin/reviews" component={AdminReviewsPage} />
       <Route path="/admin/add-product" component={AddProductPage} />
       <Route path="/admin/simple-add-product" component={SimpleAddProductPage} />
       <Route path="/admin/add-from-inventory" component={AddFromInventoryPage} />

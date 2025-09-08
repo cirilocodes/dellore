@@ -1177,6 +1177,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== REVIEW ROUTES =====
+  // Get reviews for a product
+  app.get('/api/products/:productId/reviews', async (req, res) => {
+    try {
+      const { productId } = req.params;
+      const reviews = await storage.getProductReviews(productId, true); // Only approved reviews
+      res.json(reviews);
+    } catch (error) {
+      console.error("Error fetching product reviews:", error);
+      res.status(500).json({ message: "Failed to fetch reviews" });
+    }
+  });
+
+  // Get review statistics for a product
+  app.get('/api/products/:productId/review-stats', async (req, res) => {
+    try {
+      const { productId } = req.params;
+      const stats = await storage.getReviewStats(productId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching review stats:", error);
+      res.status(500).json({ message: "Failed to fetch review statistics" });
+    }
+  });
+
+  // Create a new review
+  app.post('/api/reviews', async (req, res) => {
+    try {
+      const reviewData = req.body;
+      
+      // Validate review data
+      const validatedData = insertReviewSchema.parse(reviewData);
+      
+      const review = await storage.createReview(validatedData);
+      res.status(201).json(review);
+    } catch (error) {
+      console.error("Error creating review:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid review data", 
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ message: "Failed to create review" });
+    }
+  });
+
+  // Admin review management routes
+  app.get('/api/admin/reviews', requireAdmin, async (req, res) => {
+    try {
+      const { search, approved, productId } = req.query;
+      
+      const filters = {
+        search: search as string,
+        approved: approved === 'true' ? true : approved === 'false' ? false : undefined,
+        productId: productId as string,
+      };
+      
+      const reviews = await storage.getAdminReviews(filters);
+      res.json(reviews);
+    } catch (error) {
+      console.error("Error fetching admin reviews:", error);
+      res.status(500).json({ message: "Failed to fetch reviews" });
+    }
+  });
+
+  app.put('/api/admin/reviews/:reviewId/approve', requireAdmin, async (req, res) => {
+    try {
+      const { reviewId } = req.params;
+      await storage.approveReview(reviewId);
+      res.json({ message: "Review approved successfully" });
+    } catch (error) {
+      console.error("Error approving review:", error);
+      res.status(500).json({ message: "Failed to approve review" });
+    }
+  });
+
+  app.put('/api/admin/reviews/:reviewId/reject', requireAdmin, async (req, res) => {
+    try {
+      const { reviewId } = req.params;
+      await storage.rejectReview(reviewId);
+      res.json({ message: "Review rejected successfully" });
+    } catch (error) {
+      console.error("Error rejecting review:", error);
+      res.status(500).json({ message: "Failed to reject review" });
+    }
+  });
+
+  app.delete('/api/admin/reviews/:reviewId', requireAdmin, async (req, res) => {
+    try {
+      const { reviewId } = req.params;
+      await storage.deleteReview(reviewId);
+      res.json({ message: "Review deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting review:", error);
+      res.status(500).json({ message: "Failed to delete review" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

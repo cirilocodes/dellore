@@ -65,6 +65,25 @@ export interface IStorage {
   updateVariant(variantId: string, variant: Partial<InsertProductVariant>): Promise<SelectProductVariant>;
   deleteVariant(variantId: string): Promise<void>;
   
+  // Reviews
+  getProductReviews(productId: string, approvedOnly?: boolean): Promise<SelectReview[]>;
+  getReview(reviewId: string): Promise<SelectReview | null>;
+  createReview(review: InsertReview): Promise<SelectReview>;
+  updateReview(reviewId: string, review: Partial<InsertReview>): Promise<SelectReview>;
+  deleteReview(reviewId: string): Promise<void>;
+  getReviewStats(productId: string): Promise<{
+    averageRating: number;
+    totalReviews: number;
+    ratingDistribution: { [key: number]: number };
+    verifiedPurchases: number;
+  }>;
+  getAdminReviews(filters?: { search?: string; approved?: boolean; productId?: string }): Promise<Array<SelectReview & { 
+    productName: string; 
+    customerName: string; 
+  }>>;
+  approveReview(reviewId: string): Promise<void>;
+  rejectReview(reviewId: string): Promise<void>;
+  
   // Collections
   getCollections(): Promise<SelectCollection[]>;
   getCollection(id: string): Promise<SelectCollection | null>;
@@ -419,6 +438,174 @@ export class DatabaseStorage implements IStorage {
 
   async deleteVariant(variantId: string): Promise<void> {
     await db.delete(productVariants).where(eq(productVariants.id, variantId));
+  }
+
+  // Reviews
+  async getProductReviews(productId: string, approvedOnly: boolean = true): Promise<SelectReview[]> {
+    let conditions = [eq(reviews.productId, productId)];
+    
+    if (approvedOnly) {
+      conditions.push(eq(reviews.isApproved, true));
+    }
+    
+    return await db.select()
+      .from(reviews)
+      .where(and(...conditions))
+      .orderBy(desc(reviews.createdAt));
+  }
+
+  async getReview(reviewId: string): Promise<SelectReview | null> {
+    const [review] = await db.select()
+      .from(reviews)
+      .where(eq(reviews.id, reviewId));
+    return review || null;
+  }
+
+  async createReview(review: InsertReview): Promise<SelectReview> {
+    // Check if this is a verified purchase
+    let isVerifiedPurchase = false;
+    if (review.orderId && review.userId) {
+      const [order] = await db.select()
+        .from(orders)
+        .where(and(
+          eq(orders.id, review.orderId),
+          eq(orders.userId, review.userId)
+        ));
+      
+      if (order) {
+        // Check if the order contains this product
+        const [orderItem] = await db.select()
+          .from(orderItems)
+          .where(and(
+            eq(orderItems.orderId, review.orderId),
+            eq(orderItems.productId, review.productId)
+          ));
+        
+        isVerifiedPurchase = !!orderItem;
+      }
+    }
+
+    const [newReview] = await db.insert(reviews)
+      .values({
+        ...review,
+        id: sql`gen_random_uuid()`,
+        isVerifiedPurchase,
+        createdAt: new Date(),
+      })
+      .returning();
+    return newReview;
+  }
+
+  async updateReview(reviewId: string, reviewData: Partial<InsertReview>): Promise<SelectReview> {
+    const [updatedReview] = await db.update(reviews)
+      .set(reviewData)
+      .where(eq(reviews.id, reviewId))
+      .returning();
+    return updatedReview;
+  }
+
+  async deleteReview(reviewId: string): Promise<void> {
+    await db.delete(reviews).where(eq(reviews.id, reviewId));
+  }
+
+  async getReviewStats(productId: string): Promise<{
+    averageRating: number;
+    totalReviews: number;
+    ratingDistribution: { [key: number]: number };
+    verifiedPurchases: number;
+  }> {
+    const productReviews = await this.getProductReviews(productId, true);
+    
+    if (productReviews.length === 0) {
+      return {
+        averageRating: 0,
+        totalReviews: 0,
+        ratingDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+        verifiedPurchases: 0,
+      };
+    }
+
+    const totalReviews = productReviews.length;
+    const averageRating = productReviews.reduce((sum, review) => sum + review.rating, 0) / totalReviews;
+    const verifiedPurchases = productReviews.filter(review => review.isVerifiedPurchase).length;
+    
+    const ratingDistribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    productReviews.forEach(review => {
+      ratingDistribution[review.rating as keyof typeof ratingDistribution]++;
+    });
+
+    return {
+      averageRating: Math.round(averageRating * 10) / 10, // Round to 1 decimal place
+      totalReviews,
+      ratingDistribution,
+      verifiedPurchases,
+    };
+  }
+
+  async getAdminReviews(filters?: { search?: string; approved?: boolean; productId?: string }): Promise<Array<SelectReview & { 
+    productName: string; 
+    customerName: string; 
+  }>> {
+    let conditions = [];
+    
+    // Approval filter
+    if (filters?.approved !== undefined) {
+      conditions.push(eq(reviews.isApproved, filters.approved));
+    }
+    
+    // Product filter
+    if (filters?.productId) {
+      conditions.push(eq(reviews.productId, filters.productId));
+    }
+    
+    // Search functionality
+    if (filters?.search) {
+      const searchTerm = `%${filters.search.toLowerCase()}%`;
+      conditions.push(sql`(
+        LOWER(${reviews.name}) LIKE ${searchTerm} OR 
+        LOWER(${reviews.email}) LIKE ${searchTerm} OR
+        LOWER(${reviews.title}) LIKE ${searchTerm} OR
+        LOWER(${reviews.comment}) LIKE ${searchTerm} OR
+        LOWER(${products.name}) LIKE ${searchTerm}
+      )`);
+    }
+    
+    // Build query
+    let query = db.select({
+      id: reviews.id,
+      productId: reviews.productId,
+      userId: reviews.userId,
+      name: reviews.name,
+      email: reviews.email,
+      rating: reviews.rating,
+      title: reviews.title,
+      comment: reviews.comment,
+      isApproved: reviews.isApproved,
+      isVerifiedPurchase: reviews.isVerifiedPurchase,
+      createdAt: reviews.createdAt,
+      orderId: reviews.orderId,
+      productName: products.name,
+      customerName: reviews.name,
+    }).from(reviews)
+      .leftJoin(products, eq(reviews.productId, products.id));
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+    
+    return await query.orderBy(desc(reviews.createdAt));
+  }
+
+  async approveReview(reviewId: string): Promise<void> {
+    await db.update(reviews)
+      .set({ isApproved: true })
+      .where(eq(reviews.id, reviewId));
+  }
+
+  async rejectReview(reviewId: string): Promise<void> {
+    await db.update(reviews)
+      .set({ isApproved: false })
+      .where(eq(reviews.id, reviewId));
   }
 
   // Collections
