@@ -876,6 +876,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== ADMIN CONTENT MANAGEMENT ROUTES =====
+  app.get('/api/admin/content-sections', requireAdmin, async (req, res) => {
+    try {
+      const sections = await storage.getContentSections();
+      res.json(sections);
+    } catch (error) {
+      console.error("Error fetching content sections:", error);
+      res.status(500).json({ message: "Failed to fetch content sections" });
+    }
+  });
+
+  app.get('/api/admin/page-layouts', requireAdmin, async (req, res) => {
+    try {
+      const layouts = await storage.getPageLayouts();
+      res.json(layouts);
+    } catch (error) {
+      console.error("Error fetching page layouts:", error);
+      res.status(500).json({ message: "Failed to fetch page layouts" });
+    }
+  });
+
+  app.post('/api/admin/content-sections', requireAdmin, async (req, res) => {
+    try {
+      const sectionData = req.body;
+      await storage.createContentSection(sectionData);
+      res.json({ message: "Content section created successfully" });
+    } catch (error) {
+      console.error("Error creating content section:", error);
+      res.status(500).json({ message: "Failed to create content section" });
+    }
+  });
+
+  app.put('/api/admin/content-sections/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      await storage.updateContentSection(id, updates);
+      res.json({ message: "Content section updated successfully" });
+    } catch (error) {
+      console.error("Error updating content section:", error);
+      res.status(500).json({ message: "Failed to update content section" });
+    }
+  });
+
+  app.delete('/api/admin/content-sections/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteContentSection(id);
+      res.json({ message: "Content section deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting content section:", error);
+      res.status(500).json({ message: "Failed to delete content section" });
+    }
+  });
+
+  app.put('/api/admin/content-sections/:id/reorder', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { direction } = req.body;
+      await storage.reorderContentSection(id, direction);
+      res.json({ message: "Content sections reordered successfully" });
+    } catch (error) {
+      console.error("Error reordering content section:", error);
+      res.status(500).json({ message: "Failed to reorder content section" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

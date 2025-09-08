@@ -1809,6 +1809,246 @@ export class DatabaseStorage implements IStorage {
     ];
   }
 
+  // Content Management
+  getContentSections(): Promise<Array<{
+    id: string;
+    type: 'hero' | 'featured_collections' | 'promotional_banner' | 'testimonials' | 'newsletter' | 'about' | 'social_proof' | 'video_banner' | 'product_showcase' | 'brand_story';
+    title: string;
+    subtitle?: string;
+    content?: string;
+    imageUrl?: string;
+    videoUrl?: string;
+    buttonText?: string;
+    buttonLink?: string;
+    backgroundColor?: string;
+    textColor?: string;
+    isVisible: boolean;
+    order: number;
+    settings: {
+      alignment?: 'left' | 'center' | 'right';
+      size?: 'small' | 'medium' | 'large';
+      showOnMobile?: boolean;
+      showOnTablet?: boolean;
+      showOnDesktop?: boolean;
+      autoplay?: boolean;
+      loop?: boolean;
+      overlayOpacity?: number;
+    };
+    createdAt: string;
+    updatedAt: string;
+  }>>;
+  getPageLayouts(): Promise<Array<{
+    id: string;
+    pageName: string;
+    sections: string[];
+    isDefault: boolean;
+    createdAt: string;
+    updatedAt: string;
+  }>>;
+  createContentSection(sectionData: any): Promise<void>;
+  updateContentSection(sectionId: string, updates: any): Promise<void>;
+  deleteContentSection(sectionId: string): Promise<void>;
+  reorderContentSection(sectionId: string, direction: 'up' | 'down'): Promise<void>;
+
+  async getContentSections(): Promise<Array<{
+    id: string;
+    type: 'hero' | 'featured_collections' | 'promotional_banner' | 'testimonials' | 'newsletter' | 'about' | 'social_proof' | 'video_banner' | 'product_showcase' | 'brand_story';
+    title: string;
+    subtitle?: string;
+    content?: string;
+    imageUrl?: string;
+    videoUrl?: string;
+    buttonText?: string;
+    buttonLink?: string;
+    backgroundColor?: string;
+    textColor?: string;
+    isVisible: boolean;
+    order: number;
+    settings: {
+      alignment?: 'left' | 'center' | 'right';
+      size?: 'small' | 'medium' | 'large';
+      showOnMobile?: boolean;
+      showOnTablet?: boolean;
+      showOnDesktop?: boolean;
+      autoplay?: boolean;
+      loop?: boolean;
+      overlayOpacity?: number;
+    };
+    createdAt: string;
+    updatedAt: string;
+  }>> {
+    // For now, return mock content sections data
+    // In a real implementation, this would query a content_sections table
+    return [
+      {
+        id: 'section-1',
+        type: 'hero',
+        title: 'Discover Luxury Fashion',
+        subtitle: 'Elevate Your Style with Dellore',
+        content: 'Experience the finest in contemporary fashion with our curated collection of premium garments.',
+        imageUrl: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800',
+        buttonText: 'Shop Collection',
+        buttonLink: '/collections',
+        backgroundColor: '#000000',
+        textColor: '#ffffff',
+        isVisible: true,
+        order: 1,
+        settings: {
+          alignment: 'center',
+          size: 'large',
+          showOnMobile: true,
+          showOnTablet: true,
+          showOnDesktop: true,
+          overlayOpacity: 0.4,
+        },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: 'section-2',
+        type: 'featured_collections',
+        title: 'Featured Collections',
+        subtitle: 'Handpicked for You',
+        content: 'Explore our carefully selected collections that define modern elegance.',
+        isVisible: true,
+        order: 2,
+        settings: {
+          alignment: 'center',
+          size: 'medium',
+          showOnMobile: true,
+          showOnTablet: true,
+          showOnDesktop: true,
+        },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: 'section-3',
+        type: 'promotional_banner',
+        title: 'Limited Time Offer',
+        subtitle: 'Free Shipping on Orders Over GHS 500',
+        content: 'Don\'t miss out on this exclusive deal. Shop now and save!',
+        backgroundColor: '#f59e0b',
+        textColor: '#000000',
+        buttonText: 'Shop Now',
+        buttonLink: '/collections',
+        isVisible: true,
+        order: 3,
+        settings: {
+          alignment: 'center',
+          size: 'medium',
+          showOnMobile: true,
+          showOnTablet: true,
+          showOnDesktop: true,
+        },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: 'section-4',
+        type: 'testimonials',
+        title: 'What Our Customers Say',
+        subtitle: 'Real Stories from Real People',
+        content: 'Hear from our satisfied customers about their experience with Dellore.',
+        isVisible: true,
+        order: 4,
+        settings: {
+          alignment: 'center',
+          size: 'medium',
+          showOnMobile: true,
+          showOnTablet: true,
+          showOnDesktop: true,
+        },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      {
+        id: 'section-5',
+        type: 'newsletter',
+        title: 'Stay Connected',
+        subtitle: 'Get the Latest Updates',
+        content: 'Subscribe to our newsletter for exclusive offers and fashion insights.',
+        backgroundColor: '#1f2937',
+        textColor: '#ffffff',
+        buttonText: 'Subscribe',
+        buttonLink: '#newsletter',
+        isVisible: true,
+        order: 5,
+        settings: {
+          alignment: 'center',
+          size: 'medium',
+          showOnMobile: true,
+          showOnTablet: true,
+          showOnDesktop: true,
+        },
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ];
+  }
+
+  async getPageLayouts(): Promise<Array<{
+    id: string;
+    pageName: string;
+    sections: string[];
+    isDefault: boolean;
+    createdAt: string;
+    updatedAt: string;
+  }>> {
+    // For now, return mock page layout data
+    // In a real implementation, this would query a page_layouts table
+    return [
+      {
+        id: 'layout-1',
+        pageName: 'Homepage',
+        sections: ['section-1', 'section-2', 'section-3', 'section-4', 'section-5'],
+        isDefault: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ];
+  }
+
+  async createContentSection(sectionData: any): Promise<void> {
+    // For now, just log the creation
+    console.log('Creating content section:', sectionData);
+    
+    // In a real implementation, this would:
+    // 1. Validate the section data
+    // 2. Insert into content_sections table
+    // 3. Update page layouts if needed
+  }
+
+  async updateContentSection(sectionId: string, updates: any): Promise<void> {
+    // For now, just log the update
+    console.log(`Updating content section ${sectionId}:`, updates);
+    
+    // In a real implementation, this would:
+    // 1. Validate the updates
+    // 2. Update the content section in the database
+    // 3. Update modification timestamp
+  }
+
+  async deleteContentSection(sectionId: string): Promise<void> {
+    // For now, just log the deletion
+    console.log(`Deleting content section ${sectionId}`);
+    
+    // In a real implementation, this would:
+    // 1. Remove from content_sections table
+    // 2. Update page layouts to remove reference
+    // 3. Adjust order of remaining sections
+  }
+
+  async reorderContentSection(sectionId: string, direction: 'up' | 'down'): Promise<void> {
+    // For now, just log the reorder
+    console.log(`Reordering content section ${sectionId} ${direction}`);
+    
+    // In a real implementation, this would:
+    // 1. Get current order of the section
+    // 2. Find the section to swap with
+    // 3. Update both orders in the database
+  }
+
   // Cart
   async getCart(userId?: string, sessionId?: string): Promise<SelectCart | null> {
     if (userId) {
