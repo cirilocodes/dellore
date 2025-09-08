@@ -425,7 +425,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete('/api/admin/products/:id', requireAdmin, async (req, res) => {
     try {
       const { id } = req.params;
-      await storage.deleteProduct?.(id);
+      await storage.deleteProduct(id);
       res.json({ message: "Product deleted successfully" });
     } catch (error) {
       console.error("Error deleting product:", error);
