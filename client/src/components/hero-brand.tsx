@@ -105,7 +105,7 @@ export function HeroBrand() {
         >
           <div className="relative overflow-hidden" style={{ clipPath: 'polygon(0 0, 100% 15%, 85% 100%, 0% 85%)' }}>
             <img 
-              src="https://images.unsplash.com/photo-1594736797933-d0401ba2fe65?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
+              src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
               alt=""
               className="w-64 h-80 object-cover transition-all duration-700 grayscale group-hover:grayscale-0"
             />
@@ -127,7 +127,7 @@ export function HeroBrand() {
         >
           <div className="relative overflow-hidden" style={{ clipPath: 'polygon(15% 0, 100% 0, 100% 85%, 0% 100%)' }}>
             <img 
-              src="https://images.unsplash.com/photo-1580618672591-eb180b1a973f?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
+              src="https://images.unsplash.com/photo-1506629905607-66b3b4c9e069?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
               alt=""
               className="w-56 h-72 object-cover transition-all duration-700 grayscale group-hover:grayscale-0"
             />
