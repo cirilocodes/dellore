@@ -121,6 +121,37 @@ export interface IStorage {
   }>>;
   updateOrderStatus(orderId: string, status: string, trackingNumber?: string, notes?: string): Promise<void>;
   sendOrderNotification(orderId: string, type: 'email' | 'sms'): Promise<void>;
+
+  // Customer Management
+  getCustomerStats(): Promise<{
+    totalCustomers: number;
+    activeCustomers: number;
+    newCustomersThisMonth: number;
+    averageLifetimeValue: number;
+  }>;
+  getAdminCustomers(filters?: { search?: string; activeOnly?: boolean }): Promise<Array<{
+    id: string;
+    name: string;
+    email: string;
+    phone?: string;
+    isActive: boolean;
+    createdAt: string;
+    lastOrderDate?: string;
+    totalOrders: number;
+    totalSpent: number;
+    averageOrderValue: number;
+    address?: string;
+    notes?: string;
+  }>>;
+  getCustomerOrders(customerId: string): Promise<Array<{
+    id: string;
+    total: number;
+    status: string;
+    createdAt: string;
+    itemCount: number;
+  }>>;
+  updateCustomer(customerId: string, updates: { isActive?: boolean; notes?: string }): Promise<void>;
+  sendCustomerEmail(customerId: string, subject: string, message: string): Promise<void>;
   
   // Cart
   getCart(userId?: string, sessionId?: string): Promise<SelectCart | null>;
@@ -669,6 +700,184 @@ export class DatabaseStorage implements IStorage {
     // 2. Get customer contact info
     // 3. Send email via SendGrid or SMS via Twilio
     // 4. Log the notification in the database
+  }
+
+  // Customer Management
+  async getCustomerStats(): Promise<{
+    totalCustomers: number;
+    activeCustomers: number;
+    newCustomersThisMonth: number;
+    averageLifetimeValue: number;
+  }> {
+    // Total customers
+    const [totalStats] = await db.select({
+      totalCustomers: count(users.id),
+      activeCustomers: sql<number>`COUNT(CASE WHEN ${users.isActive} = true THEN 1 END)`,
+    }).from(users);
+
+    // New customers this month
+    const [monthlyStats] = await db.select({
+      newCustomersThisMonth: count(users.id),
+    }).from(users)
+      .where(sql`${users.createdAt} >= DATE_TRUNC('month', NOW())`);
+
+    // Average lifetime value
+    const [valueStats] = await db.select({
+      totalRevenue: sql<number>`COALESCE(SUM(${orders.total}::numeric), 0)`,
+      customerCount: sql<number>`COUNT(DISTINCT ${orders.userId})`,
+    }).from(orders)
+      .where(sql`${orders.userId} IS NOT NULL`);
+
+    const averageLifetimeValue = valueStats.customerCount > 0 
+      ? Number(valueStats.totalRevenue) / valueStats.customerCount 
+      : 0;
+
+    return {
+      totalCustomers: totalStats.totalCustomers,
+      activeCustomers: totalStats.activeCustomers,
+      newCustomersThisMonth: monthlyStats.newCustomersThisMonth,
+      averageLifetimeValue,
+    };
+  }
+
+  async getAdminCustomers(filters?: { search?: string; activeOnly?: boolean }): Promise<Array<{
+    id: string;
+    name: string;
+    email: string;
+    phone?: string;
+    isActive: boolean;
+    createdAt: string;
+    lastOrderDate?: string;
+    totalOrders: number;
+    totalSpent: number;
+    averageOrderValue: number;
+    address?: string;
+    notes?: string;
+  }>> {
+    let conditions = [];
+    
+    // Search functionality
+    if (filters?.search) {
+      const searchTerm = `%${filters.search.toLowerCase()}%`;
+      conditions.push(sql`(
+        LOWER(${users.name}) LIKE ${searchTerm} OR 
+        LOWER(${users.email}) LIKE ${searchTerm} OR
+        LOWER(${users.phone}) LIKE ${searchTerm}
+      )`);
+    }
+    
+    // Active only filter
+    if (filters?.activeOnly) {
+      conditions.push(eq(users.isActive, true));
+    }
+    
+    // Get users with order statistics
+    let userQuery = db.select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      phone: users.phone,
+      isActive: users.isActive,
+      createdAt: users.createdAt,
+      address: users.address,
+      notes: users.notes,
+    }).from(users);
+    
+    if (conditions.length > 0) {
+      userQuery = userQuery.where(and(...conditions));
+    }
+    
+    const userResults = await userQuery.orderBy(desc(users.createdAt));
+    
+    // Get order statistics for each user
+    const result = [];
+    for (const user of userResults) {
+      const [orderStats] = await db.select({
+        totalOrders: count(orders.id),
+        totalSpent: sql<number>`COALESCE(SUM(${orders.total}::numeric), 0)`,
+        lastOrderDate: sql<Date>`MAX(${orders.createdAt})`,
+      }).from(orders)
+        .where(eq(orders.userId, user.id));
+
+      const averageOrderValue = orderStats.totalOrders > 0 
+        ? Number(orderStats.totalSpent) / orderStats.totalOrders 
+        : 0;
+
+      result.push({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone || undefined,
+        isActive: user.isActive,
+        createdAt: user.createdAt.toISOString(),
+        lastOrderDate: orderStats.lastOrderDate?.toISOString(),
+        totalOrders: orderStats.totalOrders,
+        totalSpent: Number(orderStats.totalSpent),
+        averageOrderValue,
+        address: user.address || undefined,
+        notes: user.notes || undefined,
+      });
+    }
+    
+    return result;
+  }
+
+  async getCustomerOrders(customerId: string): Promise<Array<{
+    id: string;
+    total: number;
+    status: string;
+    createdAt: string;
+    itemCount: number;
+  }>> {
+    const result = await db.select({
+      id: orders.id,
+      total: orders.total,
+      status: orders.status,
+      createdAt: orders.createdAt,
+      itemCount: sql<number>`COALESCE(SUM(${orderItems.quantity}), 0)`,
+    }).from(orders)
+      .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
+      .where(eq(orders.userId, customerId))
+      .groupBy(orders.id, orders.total, orders.status, orders.createdAt)
+      .orderBy(desc(orders.createdAt))
+      .limit(20);
+
+    return result.map(row => ({
+      id: row.id,
+      total: Number(row.total),
+      status: row.status,
+      createdAt: row.createdAt.toISOString(),
+      itemCount: Number(row.itemCount),
+    }));
+  }
+
+  async updateCustomer(customerId: string, updates: { isActive?: boolean; notes?: string }): Promise<void> {
+    const updateData: any = {};
+    
+    if (updates.isActive !== undefined) {
+      updateData.isActive = updates.isActive;
+    }
+    
+    if (updates.notes !== undefined) {
+      updateData.notes = updates.notes;
+    }
+    
+    updateData.updatedAt = new Date();
+    
+    await db.update(users)
+      .set(updateData)
+      .where(eq(users.id, customerId));
+  }
+
+  async sendCustomerEmail(customerId: string, subject: string, message: string): Promise<void> {
+    // This would integrate with email service
+    // For now, we'll just log the email
+    console.log(`Sending email to customer ${customerId}: ${subject}`);
+    
+    // In a real implementation, this would:
+    // 1. Get customer email from database
+    // 2. Send email via SendGrid
+    // 3. Log the email in the database
   }
 
   // Cart

@@ -528,6 +528,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== ADMIN CUSTOMER MANAGEMENT ROUTES =====
+  app.get('/api/admin/customer-stats', requireAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getCustomerStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching customer stats:", error);
+      res.status(500).json({ message: "Failed to fetch customer statistics" });
+    }
+  });
+
+  app.get('/api/admin/customers', requireAdmin, async (req, res) => {
+    try {
+      const { search, activeOnly } = req.query;
+      const customers = await storage.getAdminCustomers({
+        search: search as string,
+        activeOnly: activeOnly === 'true',
+      });
+      res.json(customers);
+    } catch (error) {
+      console.error("Error fetching admin customers:", error);
+      res.status(500).json({ message: "Failed to fetch customers" });
+    }
+  });
+
+  app.get('/api/admin/customers/:id/orders', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const orders = await storage.getCustomerOrders(id);
+      res.json(orders);
+    } catch (error) {
+      console.error("Error fetching customer orders:", error);
+      res.status(500).json({ message: "Failed to fetch customer orders" });
+    }
+  });
+
+  app.put('/api/admin/customers/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { isActive, notes } = req.body;
+      
+      await storage.updateCustomer(id, { isActive, notes });
+      res.json({ message: "Customer updated successfully" });
+    } catch (error) {
+      console.error("Error updating customer:", error);
+      res.status(500).json({ message: "Failed to update customer" });
+    }
+  });
+
+  app.post('/api/admin/customers/:id/email', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { subject, message } = req.body;
+      
+      if (!subject || !message) {
+        return res.status(400).json({ message: "Subject and message are required" });
+      }
+      
+      await storage.sendCustomerEmail(id, subject, message);
+      res.json({ message: "Email sent successfully" });
+    } catch (error) {
+      console.error("Error sending customer email:", error);
+      res.status(500).json({ message: "Failed to send email" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
