@@ -2,13 +2,19 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { 
   Search, 
   Heart, 
   ShoppingCart, 
   User, 
   Menu,
-  ChevronDown
+  ChevronDown,
+  MapPin,
+  Truck,
+  Tag,
+  Gift,
+  Star
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import {
@@ -48,7 +54,7 @@ export function Navigation() {
 
     window.addEventListener('scroll', handleScroll);
     window.addEventListener('mousemove', handleMouseMove);
-    
+
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('mousemove', handleMouseMove);
@@ -78,133 +84,217 @@ export function Navigation() {
         ))}
       </div>
 
-      <div className="relative max-w-7xl mx-auto px-6">
-        <div className="flex items-center justify-between h-16">
-          
-          {/* Logo */}
-          <div 
-            className="flex-shrink-0 transform transition-all duration-300 -ml-6"
-            style={{
-              transform: `translate(${mousePosition.x * 0.2}px, ${mousePosition.y * 0.1}px)`,
-            }}
-          >
-            <Link 
-              href="/" 
-              className="flex items-center" 
-              data-testid="logo-home"
-            >
-              <div className={`text-2xl font-display font-light tracking-wider transition-all duration-300 ${
-                scrolled ? 'text-white' : 'text-white opacity-90'
-              }`}>
-                Dellore
-              </div>
-            </Link>
+      {/* Top Bar - Similar to Shein */}
+      <div className="hidden lg:block bg-black/80 backdrop-blur-sm text-white text-xs py-1 relative z-10">
+        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-1">
+              <MapPin className="w-3 h-3" />
+              <span>Ship to: Ghana</span>
+            </div>
+            <div className="flex items-center space-x-1">
+              <Truck className="w-3 h-3" />
+              <span>Free Shipping Over GH₵200</span>
+            </div>
           </div>
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-1">
+              <Tag className="w-3 h-3" />
+              <span>Up to 70% Off Selected Items</span>
+            </div>
+            <div className="flex items-center space-x-1">
+              <Gift className="w-3 h-3" />
+              <span>New Customer? Get 15% Off</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
-            <DropdownMenu>
-              <DropdownMenuTrigger 
-                className={`transition-all duration-300 text-sm font-medium tracking-wide flex items-center group ${
-                  scrolled ? 'text-white hover:text-gray-300' : 'text-white hover:text-gray-200'
-                }`} 
-                data-testid="nav-women"
-                style={{
-                  transform: `translateY(${mousePosition.y * 0.1}px)`,
-                }}
-              >
-                WOMEN
-                <ChevronDown className="w-3 h-3 ml-1 transition-transform duration-200 group-hover:rotate-180" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-48 bg-black/90 backdrop-blur-sm border-white/20 text-white">
-                <DropdownMenuItem asChild>
-                  <Link href="/collections?collection=women&filter=new" className="w-full text-white hover:text-gray-300">New Arrivals</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/collections?collection=women&filter=dresses" className="w-full text-white hover:text-gray-300">Dresses</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/collections?collection=women&filter=tops" className="w-full text-white hover:text-gray-300">Tops</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/collections?collection=women&filter=bottoms" className="w-full text-white hover:text-gray-300">Bottoms</Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger 
-                className={`transition-all duration-300 text-sm font-medium tracking-wide flex items-center group ${
-                  scrolled ? 'text-white hover:text-gray-300' : 'text-white hover:text-gray-200'
-                }`} 
-                data-testid="nav-men"
-                style={{
-                  transform: `translateY(${mousePosition.y * 0.1}px)`,
-                }}
-              >
-                MEN
-                <ChevronDown className="w-3 h-3 ml-1 transition-transform duration-200 group-hover:rotate-180" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-48 bg-black/90 backdrop-blur-sm border-white/20 text-white">
-                <DropdownMenuItem asChild>
-                  <Link href="/collections?collection=men&filter=new" className="w-full text-white hover:text-gray-300">New Arrivals</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/collections?collection=men&filter=shirts" className="w-full text-white hover:text-gray-300">Shirts</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/collections?collection=men&filter=pants" className="w-full text-white hover:text-gray-300">Trousers</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/collections?collection=men&filter=outerwear" className="w-full text-white hover:text-gray-300">Outerwear</Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <Link 
-              href="/collections" 
-              className={`transition-all duration-300 text-sm font-medium tracking-wide ${
-                scrolled ? 'text-white hover:text-gray-300' : 'text-white hover:text-gray-200'
-              }`}
-              data-testid="nav-collections"
-              style={{
-                transform: `translateY(${mousePosition.y * 0.1}px)`,
-              }}
-            >
-              COLLECTIONS
-            </Link>
+      <div className="relative z-10">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex items-center justify-between h-16">
             
-            <Link 
-              href="/about" 
-              className={`transition-all duration-300 text-sm font-medium tracking-wide ${
-                scrolled ? 'text-white hover:text-gray-300' : 'text-white hover:text-gray-200'
-              }`}
-              data-testid="nav-about"
+            {/* Logo */}
+            <div 
+              className="flex-shrink-0 transform transition-all duration-300"
               style={{
-                transform: `translateY(${mousePosition.y * 0.1}px)`,
+                transform: `translate(${mousePosition.x * 0.2}px, ${mousePosition.y * 0.1}px)`,
               }}
             >
-              ABOUT
-            </Link>
-          </div>
+              <Link 
+                href="/" 
+                className="flex items-center" 
+                data-testid="logo-home"
+              >
+                <div className={`text-2xl font-display font-light tracking-wider transition-all duration-300 ${
+                  scrolled ? 'text-white' : 'text-white opacity-90'
+                }`}>
+                  Dellore
+                </div>
+              </Link>
+            </div>
 
-          {/* Right Side Icons */}
-          <div 
-            className="flex items-center space-x-2 -mr-6"
-            style={{
-              transform: `translate(${mousePosition.x * -0.2}px, ${mousePosition.y * 0.1}px)`,
-            }}
-          >
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className={`transition-all duration-300 hover:scale-110 ${
-                scrolled ? 'text-white hover:bg-white/10' : 'text-white hover:bg-white/20'
-              }`}
-              data-testid="button-search"
+            {/* Search Bar - Center */}
+            <div className="hidden md:flex flex-1 max-w-lg mx-8">
+              <div className="relative w-full">
+                <Search className={`absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 ${
+                  scrolled ? 'text-gray-300' : 'text-gray-400'
+                }`} />
+                <Input 
+                  placeholder="Search for products, brands, and more..."
+                  className={`pl-10 pr-4 py-2 w-full rounded-full border-0 transition-all duration-300 ${
+                    scrolled 
+                      ? 'bg-white/10 text-white placeholder:text-gray-300 focus:bg-white/20' 
+                      : 'bg-white/20 text-white placeholder:text-gray-200 focus:bg-white/30'
+                  } focus:ring-1 focus:ring-white/50`}
+                  data-testid="search-input"
+                />
+              </div>
+            </div>
+
+            {/* Desktop Navigation */}
+            <div className="hidden lg:flex items-center space-x-6">
+              <DropdownMenu>
+                <DropdownMenuTrigger 
+                  className={`transition-all duration-300 text-sm font-medium tracking-wide flex items-center group ${
+                    scrolled ? 'text-white hover:text-gray-300' : 'text-white hover:text-gray-200'
+                  }`} 
+                  data-testid="nav-women"
+                >
+                  WOMEN
+                  <ChevronDown className="w-3 h-3 ml-1 transition-transform duration-200 group-hover:rotate-180" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-64 bg-black/95 backdrop-blur-sm border-white/20 text-white">
+                  <div className="p-2">
+                    <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">New & Trending</div>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=women&filter=new" className="w-full text-white hover:text-gray-300 flex items-center">
+                        <Star className="w-3 h-3 mr-2" />
+                        New Arrivals
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=women&filter=trending" className="w-full text-white hover:text-gray-300">Trending Now</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-white/20" />
+                    <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">Categories</div>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=women&filter=dresses" className="w-full text-white hover:text-gray-300">Dresses</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=women&filter=tops" className="w-full text-white hover:text-gray-300">Tops & Blouses</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=women&filter=bottoms" className="w-full text-white hover:text-gray-300">Bottoms</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=women&filter=outerwear" className="w-full text-white hover:text-gray-300">Outerwear</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=women&filter=accessories" className="w-full text-white hover:text-gray-300">Accessories</Link>
+                    </DropdownMenuItem>
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger 
+                  className={`transition-all duration-300 text-sm font-medium tracking-wide flex items-center group ${
+                    scrolled ? 'text-white hover:text-gray-300' : 'text-white hover:text-gray-200'
+                  }`} 
+                  data-testid="nav-men"
+                >
+                  MEN
+                  <ChevronDown className="w-3 h-3 ml-1 transition-transform duration-200 group-hover:rotate-180" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-64 bg-black/95 backdrop-blur-sm border-white/20 text-white">
+                  <div className="p-2">
+                    <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">New & Trending</div>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=men&filter=new" className="w-full text-white hover:text-gray-300 flex items-center">
+                        <Star className="w-3 h-3 mr-2" />
+                        New Arrivals
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=men&filter=trending" className="w-full text-white hover:text-gray-300">Trending Now</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-white/20" />
+                    <div className="text-xs text-gray-300 uppercase tracking-wider mb-2">Categories</div>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=men&filter=shirts" className="w-full text-white hover:text-gray-300">Shirts</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=men&filter=pants" className="w-full text-white hover:text-gray-300">Trousers & Pants</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=men&filter=outerwear" className="w-full text-white hover:text-gray-300">Outerwear</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/collections?collection=men&filter=accessories" className="w-full text-white hover:text-gray-300">Accessories</Link>
+                    </DropdownMenuItem>
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger 
+                  className={`transition-all duration-300 text-sm font-medium tracking-wide flex items-center group ${
+                    scrolled ? 'text-white hover:text-gray-300' : 'text-white hover:text-gray-200'
+                  }`} 
+                  data-testid="nav-sale"
+                >
+                  SALE
+                  <ChevronDown className="w-3 h-3 ml-1 transition-transform duration-200 group-hover:rotate-180" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-56 bg-red-900/95 backdrop-blur-sm border-red-500/20 text-white">
+                  <div className="p-2">
+                    <div className="text-xs text-red-200 uppercase tracking-wider mb-2">Hot Deals</div>
+                    <DropdownMenuItem asChild>
+                      <Link href="/sale?filter=up-to-70" className="w-full text-white hover:text-red-200 flex items-center">
+                        <Tag className="w-3 h-3 mr-2" />
+                        Up to 70% Off
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/sale?filter=clearance" className="w-full text-white hover:text-red-200">Clearance Sale</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/sale?filter=flash" className="w-full text-white hover:text-red-200">Flash Deals</Link>
+                    </DropdownMenuItem>
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <Link 
+                href="/collections" 
+                className={`transition-all duration-300 text-sm font-medium tracking-wide ${
+                  scrolled ? 'text-white hover:text-gray-300' : 'text-white hover:text-gray-200'
+                }`}
+                data-testid="nav-collections"
+              >
+                COLLECTIONS
+              </Link>
+            </div>
+
+            {/* Right Side Icons */}
+            <div 
+              className="flex items-center space-x-1"
+              style={{
+                transform: `translate(${mousePosition.x * -0.2}px, ${mousePosition.y * 0.1}px)`,
+              }}
             >
-              <Search className="w-5 h-5" />
-            </Button>
+              {/* Mobile Search */}
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className={`md:hidden transition-all duration-300 hover:scale-110 ${
+                  scrolled ? 'text-white hover:bg-white/10' : 'text-white hover:bg-white/20'
+                }`}
+                data-testid="button-search-mobile"
+              >
+                <Search className="w-5 h-5" />
+              </Button>
             
             {isAuthenticated && (
               <Button 
@@ -294,23 +384,24 @@ export function Navigation() {
                       MEN
                     </Link>
                     <Link 
+                      href="/sale" 
+                      className="block text-lg font-medium text-red-300 hover:text-red-200 transition-colors"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      SALE
+                    </Link>
+                    <Link 
                       href="/collections" 
                       className="block text-lg font-medium text-white hover:text-gray-300 transition-colors"
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       COLLECTIONS
                     </Link>
-                    <Link 
-                      href="/about" 
-                      className="block text-lg font-medium text-white hover:text-gray-300 transition-colors"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      ABOUT
-                    </Link>
                   </div>
                 </div>
               </SheetContent>
             </Sheet>
+            </div>
           </div>
         </div>
       </div>

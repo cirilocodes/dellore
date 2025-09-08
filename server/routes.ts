@@ -5,16 +5,16 @@ import { setupAuth } from "./auth";
 import { z } from "zod";
 import {
   insertUserSchema,
-  insertSupplierSchema,
-  insertSupplierItemSchema,
-  insertInventoryItemSchema,
   insertProductSchema,
   insertProductVariantSchema,
-  insertCostSheetSchema,
-  insertProcurementOrderSchema,
-  insertProcurementItemSchema,
-  insertStockPolicySchema,
-  insertAuditLogSchema,
+  insertCollectionSchema,
+  insertCartSchema,
+  insertCartItemSchema,
+  insertOrderSchema,
+  insertOrderItemSchema,
+  insertWishlistSchema,
+  insertReviewSchema,
+  insertFeaturedProductSchema,
 } from "@shared/schema";
 
 // Authentication middleware
