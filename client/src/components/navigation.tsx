@@ -190,7 +190,7 @@ export function Navigation() {
 
           {/* Right Side Icons */}
           <div 
-            className="flex items-center space-x-2"
+            className="flex items-center space-x-2 -mr-6"
             style={{
               transform: `translate(${mousePosition.x * -0.2}px, ${mousePosition.y * 0.1}px)`,
             }}
