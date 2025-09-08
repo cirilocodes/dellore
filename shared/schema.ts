@@ -123,6 +123,22 @@ export const products = pgTable("products", {
   collectionId: uuid("collection_id").references(() => collections.id),
   isActive: boolean("is_active").default(true),
   isFeatured: boolean("is_featured").default(false),
+  // Filter and category fields
+  category: varchar("category"),
+  subcategory: varchar("subcategory"),
+  brand: varchar("brand"),
+  gender: varchar("gender"), // "men", "women", "unisex"
+  ageGroup: varchar("age_group"), // "adult", "teen", "kids"
+  season: varchar("season"), // "spring", "summer", "fall", "winter", "all"
+  style: varchar("style"), // "casual", "formal", "business", "athletic"
+  // Sale and pricing
+  isOnSale: boolean("is_on_sale").default(false),
+  salePrice: decimal("sale_price", { precision: 10, scale: 2 }),
+  // Analytics for filtering
+  viewCount: integer("view_count").default(0),
+  orderCount: integer("order_count").default(0),
+  averageRating: decimal("average_rating", { precision: 3, scale: 2 }).default("0"),
+  reviewCount: integer("review_count").default(0),
   stockQuantity: integer("stock_quantity").default(0),
   lowStockThreshold: integer("low_stock_threshold").default(10),
   imageUrls: text("image_urls").array(),
@@ -130,6 +146,7 @@ export const products = pgTable("products", {
   tags: text("tags").array(),
   sizes: text("sizes").array(),
   colors: text("colors").array(),
+  materials: text("materials").array(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
