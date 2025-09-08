@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
+import { useState, useEffect } from "react";
 
 interface Collection {
   id: string;
@@ -11,16 +12,66 @@ interface Collection {
 }
 
 export function CollectionsPreview() {
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [scrollY, setScrollY] = useState(0);
+  
   const { data: collections, isLoading } = useQuery<Collection[]>({
     queryKey: ["/api/collections"],
   });
 
+  useEffect(() => {
+    const handleScroll = () => setScrollY(window.scrollY);
+    const handleMouseMove = (e: MouseEvent) => {
+      const rect = document.getElementById('collections-preview')?.getBoundingClientRect();
+      if (rect) {
+        setMousePosition({
+          x: ((e.clientX - rect.left) / rect.width - 0.5) * 25,
+          y: ((e.clientY - rect.top) / rect.height - 0.5) * 25,
+        });
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    const container = document.getElementById('collections-preview');
+    container?.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      container?.removeEventListener('mousemove', handleMouseMove);
+    };
+  }, []);
+
   if (isLoading) {
     return (
-      <section className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="relative py-24 bg-gradient-to-br from-white via-gray-50 to-white overflow-hidden" id="collections-preview">
+        {/* Sophisticated Motion Background */}
+        <div className="absolute inset-0">
+          {[...Array(10)].map((_, i) => (
+            <div
+              key={i}
+              className="absolute transition-all duration-1000 opacity-8"
+              style={{
+                width: `${50 + i * 20}px`,
+                height: `${30 + i * 10}px`,
+                left: `${(i * 11) % 95}%`,
+                top: `${(i * 13) % 85}%`,
+                transform: `translate(${mousePosition.x * (i + 1) * 0.05}px, ${mousePosition.y * (i + 1) * 0.03}px) rotate(${scrollY * 0.08 + i * 20}deg)`,
+                background: 'linear-gradient(45deg, rgba(0,0,0,0.02), rgba(0,0,0,0.01))',
+                clipPath: i % 3 === 0 ? 'polygon(0% 20%, 60% 20%, 60% 0%, 100% 50%, 60% 100%, 60% 80%, 0% 80%)' : 
+                         i % 3 === 1 ? 'polygon(20% 0%, 80% 0%, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0% 80%, 0% 20%)' :
+                         'polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%)',
+              }}
+            />
+          ))}
+        </div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-display font-light mb-6 text-black">
+            <h2 
+              className="text-4xl md:text-5xl font-display font-light mb-6 text-black transition-all duration-300"
+              style={{
+                transform: `translateY(${mousePosition.y * 0.03}px)`,
+              }}
+            >
               Our Collections
             </h2>
           </div>

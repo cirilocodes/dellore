@@ -72,6 +72,25 @@ export function BrandVision() {
           />
         ))}
         
+        {/* Floating Fashion Elements */}
+        {[...Array(8)].map((_, i) => (
+          <div
+            key={`floating-${i}`}
+            className="absolute opacity-10 transition-all duration-1000"
+            style={{
+              width: `${60 + i * 15}px`,
+              height: `${60 + i * 15}px`,
+              left: `${(i * 13) % 85}%`,
+              top: `${(i * 19) % 80}%`,
+              transform: `translate(${mousePosition.x * (i + 1) * 0.08}px, ${mousePosition.y * (i + 1) * 0.06}px) rotate(${scrollY * 0.1 + i * 45}deg)`,
+              background: i % 3 === 0 ? 'linear-gradient(45deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05))' : 
+                         i % 3 === 1 ? 'linear-gradient(135deg, rgba(255,215,0,0.1), rgba(255,215,0,0.05))' : 
+                         'linear-gradient(225deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02))',
+              clipPath: i % 2 === 0 ? 'polygon(25% 0%, 100% 0%, 75% 100%, 0% 100%)' : 'circle(50% at 50% 50%)',
+            }}
+          />
+        ))}
+        
         {/* Flowing Luxury Light Effects */}
         <div 
           className="absolute inset-0 opacity-10"
@@ -201,7 +220,7 @@ export function BrandVision() {
               }}
             >
               <img 
-                src="https://images.unsplash.com/photo-1564564321837-a57b7070ac4f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" 
+                src="@assets/valna-studio-mU88MlEFcoU-unsplash_1757301259920.jpg" 
                 alt="Luxury fashion craftsmanship"
                 className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110 grayscale group-hover:grayscale-0"
               />

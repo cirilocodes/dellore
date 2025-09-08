@@ -98,7 +98,7 @@ export function FeaturedProducts() {
   };
 
   return (
-    <section className="relative py-32 bg-gradient-to-br from-white via-gray-50 to-white overflow-hidden" id="featured-container">
+    <section className="relative py-32 bg-gradient-to-br from-gray-900 via-black to-gray-800 overflow-hidden" id="featured-container">
       {/* Enhanced Background Elements */}
       <div className="absolute inset-0">
         {/* Luxury Fashion Pattern */}
@@ -136,7 +136,7 @@ export function FeaturedProducts() {
           }}
         >
           <h2 
-            className="text-5xl md:text-6xl font-display font-light mb-8 text-black transition-all duration-300" 
+            className="text-5xl md:text-6xl font-display font-light mb-8 text-white transition-all duration-300" 
             data-testid="text-featured-title"
             style={{
               transform: `translateX(${mousePosition.x * 0.03}px)`,
@@ -145,7 +145,7 @@ export function FeaturedProducts() {
             Featured This Season
           </h2>
           <p 
-            className="text-xl text-gray-600 max-w-2xl mx-auto transition-all duration-300" 
+            className="text-xl text-gray-300 max-w-2xl mx-auto transition-all duration-300" 
             data-testid="text-featured-description"
             style={{
               transform: `translateX(${mousePosition.x * -0.02}px)`,
@@ -210,12 +210,12 @@ export function FeaturedProducts() {
                 
                 <div className="pt-4 space-y-2">
                   <Link href={`/collections/${item.product.slug}`}>
-                    <h3 className="font-display text-lg text-black hover:text-gray-600 transition-colors" data-testid={`text-product-name-${item.product.id}`}>
+                    <h3 className="font-display text-lg text-white hover:text-gray-300 transition-colors" data-testid={`text-product-name-${item.product.id}`}>
                       {item.product.name}
                     </h3>
                   </Link>
                   <div className="flex items-center justify-between">
-                    <span className="text-lg font-semibold text-black" data-testid={`text-product-price-${item.product.id}`}>
+                    <span className="text-lg font-semibold text-white" data-testid={`text-product-price-${item.product.id}`}>
                       {formatPrice(item.product.basePrice)}
                     </span>
                     {item.product.colors && (

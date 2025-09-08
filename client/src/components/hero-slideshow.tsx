@@ -25,7 +25,7 @@ const slides: SlideData[] = [
     href: "/collections?filter=signature"
   },
   {
-    image: "https://images.unsplash.com/photo-1564564321837-a57b7070ac4f?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80",
+    image: "@assets/image_1757301019001.png",
     title: "Urban Essentials",
     subtitle: "Contemporary fashion for city life",
     cta: "Explore",

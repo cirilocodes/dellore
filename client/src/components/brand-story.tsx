@@ -1,7 +1,52 @@
+import { useState, useEffect } from "react";
+
 export function BrandStory() {
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [scrollY, setScrollY] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => setScrollY(window.scrollY);
+    const handleMouseMove = (e: MouseEvent) => {
+      const rect = document.getElementById('brand-story')?.getBoundingClientRect();
+      if (rect) {
+        setMousePosition({
+          x: ((e.clientX - rect.left) / rect.width - 0.5) * 20,
+          y: ((e.clientY - rect.top) / rect.height - 0.5) * 20,
+        });
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    const container = document.getElementById('brand-story');
+    container?.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      container?.removeEventListener('mousemove', handleMouseMove);
+    };
+  }, []);
+
   return (
-    <section className="py-24 bg-gray-50">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="relative py-24 bg-gradient-to-br from-gray-100 via-white to-gray-50 overflow-hidden" id="brand-story">
+      {/* Motion Background Elements */}
+      <div className="absolute inset-0">
+        {[...Array(12)].map((_, i) => (
+          <div
+            key={i}
+            className="absolute transition-all duration-700 opacity-5"
+            style={{
+              width: `${40 + i * 10}px`,
+              height: `${40 + i * 10}px`,
+              left: `${(i * 9) % 90}%`,
+              top: `${(i * 17) % 90}%`,
+              transform: `translate(${mousePosition.x * (i + 1) * 0.06}px, ${mousePosition.y * (i + 1) * 0.04}px) rotate(${scrollY * 0.05 + i * 30}deg)`,
+              background: i % 2 === 0 ? 'linear-gradient(45deg, #000, #333)' : 'linear-gradient(135deg, #666, #999)',
+              borderRadius: i % 3 === 0 ? '50%' : '0%',
+            }}
+          />
+        ))}
+      </div>
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           <div className="order-2 lg:order-1">
             <img 
@@ -13,7 +58,13 @@ export function BrandStory() {
           </div>
           <div className="order-1 lg:order-2 space-y-8">
             <div>
-              <h2 className="text-4xl md:text-5xl font-display font-light mb-6 text-black" data-testid="text-heritage-title">
+              <h2 
+                className="text-4xl md:text-5xl font-display font-light mb-6 text-black transition-all duration-300" 
+                data-testid="text-heritage-title"
+                style={{
+                  transform: `translateX(${mousePosition.x * 0.02}px)`,
+                }}
+              >
                 Our Heritage
               </h2>
               <div className="w-24 h-1 bg-black mb-8"></div>
