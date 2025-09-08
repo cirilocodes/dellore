@@ -46,8 +46,10 @@ export interface IStorage {
   updateUser(id: string, user: Partial<User>): Promise<User>;
   upsertUser(user: { id: string; email: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<User>;
   upsertSocialLogin(socialLogin: { userId: string; provider: string; providerId: string; email?: string }): Promise<void>;
+  createGuestUser(guest: { email: string; firstName: string; lastName: string; phone?: string; sessionId: string }): Promise<any>;
   
   // Products
+  getAdminProducts(filters?: { search?: string; collection?: string; status?: string }): Promise<SelectProduct[]>;
   getProducts(filters?: { search?: string; collection?: string; minPrice?: number; maxPrice?: number; colors?: string[]; sortBy?: string }): Promise<SelectProduct[]>;
   getProduct(id: string): Promise<SelectProduct | null>;
   getProductBySlug(slug: string): Promise<SelectProduct | null>;
@@ -158,6 +160,50 @@ export class DatabaseStorage implements IStorage {
     // For now, just log this since we don't have the social login table in the current schema
     console.log('Social login recorded:', socialLogin);
     // This would insert/update the social login when the table is available
+  }
+
+  async createGuestUser(guest: { email: string; firstName: string; lastName: string; phone?: string; sessionId: string }): Promise<any> {
+    // For now, just return a mock guest user since we don't have the guest users table yet
+    return {
+      id: sql`gen_random_uuid()`,
+      email: guest.email,
+      firstName: guest.firstName,
+      lastName: guest.lastName,
+      phone: guest.phone,
+      sessionId: guest.sessionId,
+      createdAt: new Date(),
+    };
+  }
+
+  async getAdminProducts(filters?: { search?: string; collection?: string; status?: string }): Promise<SelectProduct[]> {
+    let conditions = [];
+    
+    // Admin can see all products (active and inactive)
+    if (filters?.status === 'active') {
+      conditions.push(eq(products.isActive, true));
+    } else if (filters?.status === 'inactive') {
+      conditions.push(eq(products.isActive, false));
+    }
+    
+    // Apply other filters
+    if (filters?.collection && filters.collection !== 'all') {
+      conditions.push(eq(products.collectionId, filters.collection));
+    }
+    
+    // Search functionality
+    if (filters?.search) {
+      const searchTerm = `%${filters.search.toLowerCase()}%`;
+      conditions.push(sql`(LOWER(${products.name}) LIKE ${searchTerm} OR LOWER(${products.sku}) LIKE ${searchTerm})`);
+    }
+    
+    // Build query
+    let query = db.select().from(products);
+    
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+    
+    return await query.orderBy(desc(products.createdAt));
   }
 
   // Products
