@@ -1161,6 +1161,222 @@ export class DatabaseStorage implements IStorage {
     // 4. Log all stock movements
   }
 
+  // Discount Management
+  getDiscountStats(): Promise<{
+    totalDiscounts: number;
+    activeDiscounts: number;
+    totalUsage: number;
+    totalSavings: number;
+    topPerformingDiscount: string;
+    recentUsage: number;
+  }>;
+  getDiscounts(filters?: { search?: string; status?: string; type?: string }): Promise<Array<{
+    id: string;
+    code: string;
+    name: string;
+    description: string;
+    type: 'percentage' | 'fixed_amount' | 'free_shipping' | 'buy_x_get_y';
+    value: number;
+    minimumOrderValue?: number;
+    maximumDiscountAmount?: number;
+    isActive: boolean;
+    startDate: string;
+    endDate?: string;
+    usageLimit?: number;
+    usageCount: number;
+    perCustomerLimit?: number;
+    applicableProducts?: string[];
+    applicableCollections?: string[];
+    excludedProducts?: string[];
+    customerGroups?: string[];
+    createdAt: string;
+    updatedAt: string;
+  }>>;
+  createDiscount(discountData: any): Promise<void>;
+  updateDiscount(discountId: string, updates: any): Promise<void>;
+  deleteDiscount(discountId: string): Promise<void>;
+
+  async getDiscountStats(): Promise<{
+    totalDiscounts: number;
+    activeDiscounts: number;
+    totalUsage: number;
+    totalSavings: number;
+    topPerformingDiscount: string;
+    recentUsage: number;
+  }> {
+    // For now, return mock stats since we don't have a discounts table yet
+    // In a real implementation, this would query the discounts table
+    return {
+      totalDiscounts: 8,
+      activeDiscounts: 5,
+      totalUsage: 142,
+      totalSavings: 2840.50,
+      topPerformingDiscount: 'SAVE20',
+      recentUsage: 23,
+    };
+  }
+
+  async getDiscounts(filters?: { search?: string; status?: string; type?: string }): Promise<Array<{
+    id: string;
+    code: string;
+    name: string;
+    description: string;
+    type: 'percentage' | 'fixed_amount' | 'free_shipping' | 'buy_x_get_y';
+    value: number;
+    minimumOrderValue?: number;
+    maximumDiscountAmount?: number;
+    isActive: boolean;
+    startDate: string;
+    endDate?: string;
+    usageLimit?: number;
+    usageCount: number;
+    perCustomerLimit?: number;
+    applicableProducts?: string[];
+    applicableCollections?: string[];
+    excludedProducts?: string[];
+    customerGroups?: string[];
+    createdAt: string;
+    updatedAt: string;
+  }>> {
+    // For now, return mock data since we don't have a discounts table yet
+    // In a real implementation, this would query the discounts table with filters
+    const mockDiscounts = [
+      {
+        id: '1',
+        code: 'SAVE20',
+        name: '20% Off Summer Sale',
+        description: 'Get 20% off on all summer collection items',
+        type: 'percentage' as const,
+        value: 20,
+        minimumOrderValue: 100,
+        maximumDiscountAmount: 50,
+        isActive: true,
+        startDate: '2024-06-01T00:00:00Z',
+        endDate: '2024-08-31T23:59:59Z',
+        usageLimit: 1000,
+        usageCount: 245,
+        perCustomerLimit: 1,
+        createdAt: '2024-06-01T00:00:00Z',
+        updatedAt: '2024-06-01T00:00:00Z',
+      },
+      {
+        id: '2',
+        code: 'FREESHIP',
+        name: 'Free Shipping',
+        description: 'Free shipping on orders over GHS 200',
+        type: 'free_shipping' as const,
+        value: 0,
+        minimumOrderValue: 200,
+        isActive: true,
+        startDate: '2024-01-01T00:00:00Z',
+        usageCount: 89,
+        createdAt: '2024-01-01T00:00:00Z',
+        updatedAt: '2024-01-01T00:00:00Z',
+      },
+      {
+        id: '3',
+        code: 'WELCOME10',
+        name: 'Welcome Discount',
+        description: 'GHS 10 off for new customers',
+        type: 'fixed_amount' as const,
+        value: 10,
+        minimumOrderValue: 50,
+        isActive: true,
+        startDate: '2024-01-01T00:00:00Z',
+        usageCount: 156,
+        perCustomerLimit: 1,
+        createdAt: '2024-01-01T00:00:00Z',
+        updatedAt: '2024-01-01T00:00:00Z',
+      },
+      {
+        id: '4',
+        code: 'BUY2GET1',
+        name: 'Buy 2 Get 1 Free',
+        description: 'Buy 2 items and get 1 free on selected products',
+        type: 'buy_x_get_y' as const,
+        value: 2,
+        isActive: false,
+        startDate: '2024-03-01T00:00:00Z',
+        endDate: '2024-03-31T23:59:59Z',
+        usageCount: 34,
+        createdAt: '2024-03-01T00:00:00Z',
+        updatedAt: '2024-03-01T00:00:00Z',
+      },
+    ];
+
+    let filteredDiscounts = mockDiscounts;
+
+    // Apply search filter
+    if (filters?.search) {
+      const searchTerm = filters.search.toLowerCase();
+      filteredDiscounts = filteredDiscounts.filter(discount =>
+        discount.code.toLowerCase().includes(searchTerm) ||
+        discount.name.toLowerCase().includes(searchTerm) ||
+        discount.description.toLowerCase().includes(searchTerm)
+      );
+    }
+
+    // Apply status filter
+    if (filters?.status && filters.status !== 'all') {
+      const now = new Date();
+      filteredDiscounts = filteredDiscounts.filter(discount => {
+        const startDate = new Date(discount.startDate);
+        const endDate = discount.endDate ? new Date(discount.endDate) : null;
+
+        switch (filters.status) {
+          case 'active':
+            return discount.isActive && now >= startDate && (!endDate || now <= endDate);
+          case 'inactive':
+            return !discount.isActive;
+          case 'expired':
+            return endDate && now > endDate;
+          case 'scheduled':
+            return discount.isActive && now < startDate;
+          default:
+            return true;
+        }
+      });
+    }
+
+    // Apply type filter
+    if (filters?.type && filters.type !== 'all') {
+      filteredDiscounts = filteredDiscounts.filter(discount => discount.type === filters.type);
+    }
+
+    return filteredDiscounts;
+  }
+
+  async createDiscount(discountData: any): Promise<void> {
+    // For now, just log the creation
+    console.log('Creating discount:', discountData);
+    
+    // In a real implementation, this would:
+    // 1. Validate the discount data
+    // 2. Check for unique discount codes
+    // 3. Insert into discounts table
+    // 4. Set up any applicable product/collection relations
+  }
+
+  async updateDiscount(discountId: string, updates: any): Promise<void> {
+    // For now, just log the update
+    console.log(`Updating discount ${discountId}:`, updates);
+    
+    // In a real implementation, this would:
+    // 1. Validate the updates
+    // 2. Update the discount in the database
+    // 3. Update any related data (usage counts, etc.)
+  }
+
+  async deleteDiscount(discountId: string): Promise<void> {
+    // For now, just log the deletion
+    console.log(`Deleting discount ${discountId}`);
+    
+    // In a real implementation, this would:
+    // 1. Check if discount is being used in any active orders
+    // 2. Soft delete or hard delete based on business rules
+    // 3. Clean up any related data
+  }
+
   // Cart
   async getCart(userId?: string, sessionId?: string): Promise<SelectCart | null> {
     if (userId) {

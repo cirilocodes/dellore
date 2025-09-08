@@ -658,6 +658,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== ADMIN DISCOUNT MANAGEMENT ROUTES =====
+  app.get('/api/admin/discount-stats', requireAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getDiscountStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching discount stats:", error);
+      res.status(500).json({ message: "Failed to fetch discount statistics" });
+    }
+  });
+
+  app.get('/api/admin/discounts', requireAdmin, async (req, res) => {
+    try {
+      const { search, status, type } = req.query;
+      const discounts = await storage.getDiscounts({
+        search: search as string,
+        status: status as string,
+        type: type as string,
+      });
+      res.json(discounts);
+    } catch (error) {
+      console.error("Error fetching discounts:", error);
+      res.status(500).json({ message: "Failed to fetch discounts" });
+    }
+  });
+
+  app.post('/api/admin/discounts', requireAdmin, async (req, res) => {
+    try {
+      const discountData = req.body;
+      await storage.createDiscount(discountData);
+      res.json({ message: "Discount created successfully" });
+    } catch (error) {
+      console.error("Error creating discount:", error);
+      res.status(500).json({ message: "Failed to create discount" });
+    }
+  });
+
+  app.put('/api/admin/discounts/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      await storage.updateDiscount(id, updates);
+      res.json({ message: "Discount updated successfully" });
+    } catch (error) {
+      console.error("Error updating discount:", error);
+      res.status(500).json({ message: "Failed to update discount" });
+    }
+  });
+
+  app.delete('/api/admin/discounts/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteDiscount(id);
+      res.json({ message: "Discount deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting discount:", error);
+      res.status(500).json({ message: "Failed to delete discount" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
