@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiRequest } from "@/lib/queryClient";
 import { ArrowLeft, Plus, X } from "lucide-react";
 import { z } from "zod";
+import MultiImageUploader from "@/components/MultiImageUploader";
 
 // Collection interface
 interface Collection {
@@ -66,7 +67,12 @@ export default function AddProductPage() {
     tags: [],
   });
 
-  const [tempImage, setTempImage] = useState("");
+  const [images, setImages] = useState<Array<{
+    id: string;
+    url: string;
+    isPrimary?: boolean;
+    altText?: string;
+  }>>([]);
   const [tempColor, setTempColor] = useState("");
   const [tempSize, setTempSize] = useState("");
   const [tempTag, setTempTag] = useState("");
@@ -116,6 +122,7 @@ export default function AddProductPage() {
         sizes: [],
         tags: [],
       });
+      setImages([]);
     },
     onError: (error: any) => {
       toast({
@@ -128,7 +135,16 @@ export default function AddProductPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    createProductMutation.mutate(formData);
+    
+    // Convert images to imageUrls for backend
+    const imageUrls = images.map(img => img.url);
+    
+    const productData = {
+      ...formData,
+      imageUrls
+    };
+    
+    createProductMutation.mutate(productData);
   };
 
   const generateSlug = (name: string) => {
@@ -140,22 +156,6 @@ export default function AddProductPage() {
       .trim();
   };
 
-  const addImageUrl = () => {
-    if (tempImage.trim()) {
-      setFormData({
-        ...formData,
-        imageUrls: [...(formData.imageUrls || []), tempImage.trim()]
-      });
-      setTempImage("");
-    }
-  };
-
-  const removeImageUrl = (index: number) => {
-    setFormData({
-      ...formData,
-      imageUrls: formData.imageUrls?.filter((_, i) => i !== index) || []
-    });
-  };
 
   const addColor = () => {
     if (tempColor.trim()) {
@@ -372,46 +372,21 @@ export default function AddProductPage() {
                 </div>
               </div>
 
-              {/* Image URLs */}
+              {/* Product Images */}
               <div className="space-y-4">
                 <div>
                   <Label>Product Images</Label>
-                  <div className="flex gap-2 mt-2">
-                    <Input
-                      value={tempImage}
-                      onChange={(e) => setTempImage(e.target.value)}
-                      placeholder="Enter image URL"
-                      data-testid="input-temp-image"
-                    />
-                    <Button
-                      type="button"
-                      onClick={addImageUrl}
-                      disabled={!tempImage.trim()}
-                      data-testid="button-add-image"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </Button>
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Upload high-quality images of your product. The first image will be used as the primary image.
+                  </p>
                 </div>
-                
-                {formData.imageUrls && formData.imageUrls.length > 0 && (
-                  <div className="space-y-2">
-                    {formData.imageUrls.map((url, index) => (
-                      <div key={index} className="flex items-center gap-2" data-testid={`image-url-${index}`}>
-                        <Input value={url} readOnly />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          onClick={() => removeImageUrl(index)}
-                          data-testid={`button-remove-image-${index}`}
-                        >
-                          <X className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <MultiImageUploader
+                  images={images}
+                  onImagesChange={setImages}
+                  maxImages={8}
+                  maxFileSize={5 * 1024 * 1024} // 5MB
+                  showAltText={true}
+                />
               </div>
 
               {/* Colors */}

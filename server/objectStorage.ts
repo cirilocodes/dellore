@@ -154,6 +154,35 @@ export class ObjectStorageService {
     });
   }
 
+  // Gets the upload URL for product images
+  async getProductImageUploadURL(): Promise<{
+    uploadURL: string;
+    imageId: string;
+  }> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir) {
+      throw new Error(
+        "PRIVATE_OBJECT_DIR not set. Create a bucket in 'Object Storage' " +
+          "tool and set PRIVATE_OBJECT_DIR env var."
+      );
+    }
+
+    const imageId = randomUUID();
+    const fullPath = `${privateObjectDir}/product-images/${imageId}`;
+
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+
+    // Sign URL for PUT method with TTL
+    const uploadURL = await signObjectURL({
+      bucketName,
+      objectName,
+      method: "PUT",
+      ttlSec: 900,
+    });
+
+    return { uploadURL, imageId };
+  }
+
   // Gets the object entity file from the object path.
   async getObjectEntityFile(objectPath: string): Promise<File> {
     if (!objectPath.startsWith("/objects/")) {
@@ -219,6 +248,63 @@ export class ObjectStorageService {
     const objectFile = await this.getObjectEntityFile(normalizedPath);
     await setObjectAclPolicy(objectFile, aclPolicy);
     return normalizedPath;
+  }
+
+  // Gets product image file from image ID
+  async getProductImageFile(imageId: string): Promise<File> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    const imagePath = `${privateObjectDir}/product-images/${imageId}`;
+    const { bucketName, objectName } = parseObjectPath(imagePath);
+    const bucket = objectStorageClient.bucket(bucketName);
+    const imageFile = bucket.file(objectName);
+    const [exists] = await imageFile.exists();
+    if (!exists) {
+      throw new ObjectNotFoundError();
+    }
+    return imageFile;
+  }
+
+  // Normalizes product image path from upload URL to serve URL
+  normalizeProductImagePath(rawPath: string): string {
+    if (!rawPath.startsWith("https://storage.googleapis.com/")) {
+      return rawPath;
+    }
+  
+    // Extract the path from the URL by removing query parameters and domain
+    const url = new URL(rawPath);
+    const rawObjectPath = url.pathname;
+  
+    let privateObjectDir = this.getPrivateObjectDir();
+    if (!privateObjectDir.endsWith("/")) {
+      privateObjectDir = `${privateObjectDir}/`;
+    }
+  
+    if (!rawObjectPath.startsWith(`${privateObjectDir}product-images/`)) {
+      return rawObjectPath;
+    }
+  
+    // Extract the image ID from the path
+    const imageId = rawObjectPath.slice(`${privateObjectDir}product-images/`.length);
+    return `/api/product-images/${imageId}`;
+  }
+
+  // Sets product image as public after upload
+  async setProductImagePublic(imageId: string): Promise<string> {
+    const imageFile = await this.getProductImageFile(imageId);
+    
+    const aclPolicy: ObjectAclPolicy = {
+      owner: "system",
+      visibility: "public",
+    };
+    
+    await setObjectAclPolicy(imageFile, aclPolicy);
+    return this.normalizeProductImagePath(`${this.getPrivateObjectDir()}/product-images/${imageId}`);
+  }
+
+  // Deletes a product image
+  async deleteProductImage(imageId: string): Promise<void> {
+    const imageFile = await this.getProductImageFile(imageId);
+    await imageFile.delete();
   }
 
   // Checks if the user can access the object entity.

@@ -943,6 +943,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== PRODUCT IMAGE UPLOAD ROUTES =====
+  app.post('/api/admin/product-images/upload', requireAdmin, async (req, res) => {
+    try {
+      const ObjectStorageService = (await import('./objectStorage.js')).ObjectStorageService;
+      const objectStorageService = new ObjectStorageService();
+      const { uploadURL, imageId } = await objectStorageService.getProductImageUploadURL();
+      res.json({ uploadURL, imageId });
+    } catch (error) {
+      console.error("Error getting product image upload URL:", error);
+      res.status(500).json({ message: "Failed to get upload URL" });
+    }
+  });
+
+  app.post('/api/admin/product-images/public', requireAdmin, async (req, res) => {
+    try {
+      const { imageId } = req.body;
+      const ObjectStorageService = (await import('./objectStorage.js')).ObjectStorageService;
+      const objectStorageService = new ObjectStorageService();
+      const imageUrl = await objectStorageService.setProductImagePublic(imageId);
+      res.json({ imageUrl });
+    } catch (error) {
+      console.error("Error setting product image public:", error);
+      res.status(500).json({ message: "Failed to make image public" });
+    }
+  });
+
+  app.get('/api/product-images/:imageId', async (req, res) => {
+    try {
+      const { imageId } = req.params;
+      const ObjectStorageService = (await import('./objectStorage.js')).ObjectStorageService;
+      const objectStorageService = new ObjectStorageService();
+      const imageFile = await objectStorageService.getProductImageFile(imageId);
+      
+      // Check if image is public
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile: imageFile,
+        requestedPermission: (await import('./objectAcl.js')).ObjectPermission.READ,
+      });
+      
+      if (!canAccess) {
+        return res.status(404).json({ message: "Image not found" });
+      }
+      
+      await objectStorageService.downloadObject(imageFile, res);
+    } catch (error) {
+      console.error("Error serving product image:", error);
+      if (error.name === 'ObjectNotFoundError') {
+        return res.status(404).json({ message: "Image not found" });
+      }
+      res.status(500).json({ message: "Failed to serve image" });
+    }
+  });
+
+  app.delete('/api/admin/product-images/:imageId', requireAdmin, async (req, res) => {
+    try {
+      const { imageId } = req.params;
+      const ObjectStorageService = (await import('./objectStorage.js')).ObjectStorageService;
+      const objectStorageService = new ObjectStorageService();
+      await objectStorageService.deleteProductImage(imageId);
+      res.json({ message: "Image deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting product image:", error);
+      res.status(500).json({ message: "Failed to delete image" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
