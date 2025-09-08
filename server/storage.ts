@@ -41,6 +41,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | null>;
   getUserByEmail(email: string): Promise<User | null>;
   createUser(user: InsertUser): Promise<User>;
+  upsertUser(user: { id: string; email: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<User>;
   
   // Products
   getProducts(filters?: { search?: string; collection?: string; minPrice?: number; maxPrice?: number; colors?: string[]; sortBy?: string }): Promise<SelectProduct[]>;
@@ -83,40 +84,72 @@ export class DatabaseStorage implements IStorage {
     return newUser;
   }
 
+  async upsertUser(user: { id: string; email: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<User> {
+    const existingUser = await this.getUser(user.id);
+    
+    if (existingUser) {
+      // Update existing user
+      const [updatedUser] = await db
+        .update(users)
+        .set({
+          email: user.email,
+          firstName: user.firstName || existingUser.firstName,
+          lastName: user.lastName || existingUser.lastName,
+          profileImageUrl: user.profileImageUrl || existingUser.profileImageUrl,
+          updatedAt: new Date()
+        })
+        .where(eq(users.id, user.id))
+        .returning();
+      return updatedUser;
+    } else {
+      // Create new user with Replit Auth data
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName || '',
+          lastName: user.lastName || '',
+          profileImageUrl: user.profileImageUrl,
+          role: user.email === 'delloreofficial@gmail.com' ? 'admin' : 'user',
+          // Required fields for local auth compatibility
+          password: '', // Empty since using OAuth
+          addressLine1: '',
+          city: '',
+          state: '',
+          postalCode: '',
+          country: 'Ghana'
+        })
+        .returning();
+      return newUser;
+    }
+  }
+
   // Products
   async getProducts(filters?: { search?: string; collection?: string; minPrice?: number; maxPrice?: number; colors?: string[]; sortBy?: string }): Promise<SelectProduct[]> {
-    let query = db.select().from(products).where(eq(products.isActive, true));
+    let baseQuery = db.select().from(products);
+    let conditions = [eq(products.isActive, true)];
     
     // Apply filters
     if (filters?.collection && filters.collection !== 'all') {
-      query = query.where(and(
-        eq(products.isActive, true),
-        eq(products.collectionId, filters.collection)
-      ));
+      conditions.push(eq(products.collectionId, filters.collection));
     }
     
     if (filters?.minPrice) {
-      query = query.where(and(
-        eq(products.isActive, true),
-        sql`${products.basePrice}::numeric >= ${filters.minPrice}`
-      ));
+      conditions.push(sql`${products.basePrice}::numeric >= ${filters.minPrice}`);
     }
     
     if (filters?.maxPrice) {
-      query = query.where(and(
-        eq(products.isActive, true),
-        sql`${products.basePrice}::numeric <= ${filters.maxPrice}`
-      ));
+      conditions.push(sql`${products.basePrice}::numeric <= ${filters.maxPrice}`);
     }
     
     // Search functionality
     if (filters?.search) {
       const searchTerm = `%${filters.search.toLowerCase()}%`;
-      query = query.where(and(
-        eq(products.isActive, true),
-        sql`(LOWER(${products.name}) LIKE ${searchTerm} OR LOWER(${products.description}) LIKE ${searchTerm})`
-      ));
+      conditions.push(sql`(LOWER(${products.name}) LIKE ${searchTerm} OR LOWER(${products.description}) LIKE ${searchTerm})`);
     }
+    
+    let query = baseQuery.where(and(...conditions));
     
     // Apply sorting
     switch (filters?.sortBy) {
@@ -196,23 +229,61 @@ export class DatabaseStorage implements IStorage {
 
   // Cart
   async getCart(userId?: string, sessionId?: string): Promise<SelectCart | null> {
-    let query = db.select().from(carts);
-    
     if (userId) {
-      query = query.where(eq(carts.userId, userId));
+      const [cart] = await db.select().from(carts).where(eq(carts.userId, userId));
+      return cart || null;
     } else if (sessionId) {
-      query = query.where(eq(carts.sessionId, sessionId));
+      const [cart] = await db.select().from(carts).where(eq(carts.sessionId, sessionId));
+      return cart || null;
     } else {
       return null;
     }
-    
-    const [cart] = await query;
-    return cart || null;
   }
 
   async addToCart(userId: string | null, sessionId: string | null, productId: string, variantId: string | null, quantity: number): Promise<void> {
-    // Implementation would go here - for now just a placeholder
-    // This would need to handle cart creation if doesn't exist, then add item
+    // Find or create cart
+    let cart = await this.getCart(userId, sessionId);
+    
+    if (!cart) {
+      // Create new cart
+      const [newCart] = await db.insert(carts).values({
+        id: sql`gen_random_uuid()`,
+        userId: userId,
+        sessionId: sessionId,
+      }).returning();
+      cart = newCart;
+    }
+    
+    // Get product to get price
+    const product = await this.getProduct(productId);
+    if (!product) {
+      throw new Error("Product not found");
+    }
+    
+    // Check if item already exists in cart
+    const [existingItem] = await db.select().from(cartItems)
+      .where(and(
+        eq(cartItems.cartId, cart.id),
+        eq(cartItems.productId, productId),
+        variantId ? eq(cartItems.variantId, variantId) : sql`${cartItems.variantId} IS NULL`
+      ));
+    
+    if (existingItem) {
+      // Update quantity
+      await db.update(cartItems)
+        .set({ quantity: existingItem.quantity + quantity })
+        .where(eq(cartItems.id, existingItem.id));
+    } else {
+      // Add new item
+      await db.insert(cartItems).values({
+        id: sql`gen_random_uuid()`,
+        cartId: cart.id,
+        productId: productId,
+        variantId: variantId,
+        quantity: quantity,
+        price: product.basePrice,
+      });
+    }
   }
 
   // Orders
