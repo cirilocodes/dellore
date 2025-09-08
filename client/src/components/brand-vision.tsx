@@ -220,7 +220,7 @@ export function BrandVision() {
               }}
             >
               <img 
-                src="@assets/valna-studio-mU88MlEFcoU-unsplash_1757301259920.jpg" 
+                src="/knit-sweater.jpg" 
                 alt="Luxury fashion craftsmanship"
                 className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110 grayscale group-hover:grayscale-0"
               />

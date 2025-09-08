@@ -25,7 +25,7 @@ const slides: SlideData[] = [
     href: "/collections?filter=signature"
   },
   {
-    image: "@assets/image_1757301019001.png",
+    image: "/clothing-rack.png",
     title: "Urban Essentials",
     subtitle: "Contemporary fashion for city life",
     cta: "Explore",
