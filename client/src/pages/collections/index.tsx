@@ -45,18 +45,21 @@ export default function Collections() {
 
   // Build query parameters for API
   const buildQueryParams = () => {
-    const params: any = {};
-    if (searchQuery) params.search = searchQuery;
-    if (selectedCollection !== "all") params.collection = selectedCollection;
-    if (priceRange[0] > 100) params.minPrice = priceRange[0];
-    if (priceRange[1] < 500) params.maxPrice = priceRange[1];
-    if (selectedColors.length > 0) params.colors = selectedColors.join(',');
-    if (sortBy !== "newest") params.sortBy = sortBy;
-    return params;
+    const params = new URLSearchParams();
+    if (searchQuery) params.set('search', searchQuery);
+    if (selectedCollection !== "all") params.set('collection', selectedCollection);
+    if (priceRange[0] > 100) params.set('minPrice', priceRange[0].toString());
+    if (priceRange[1] < 500) params.set('maxPrice', priceRange[1].toString());
+    if (selectedColors.length > 0) params.set('colors', selectedColors.join(','));
+    if (sortBy !== "newest") params.set('sortBy', sortBy);
+    return params.toString();
   };
 
+  const queryString = buildQueryParams();
+  const apiUrl = queryString ? `/api/products?${queryString}` : '/api/products';
+  
   const { data: products, isLoading: productsLoading } = useQuery<Product[]>({
-    queryKey: ["/api/products", buildQueryParams()],
+    queryKey: [apiUrl],
   });
 
   const { data: collections, isLoading: collectionsLoading } = useQuery<Collection[]>({
