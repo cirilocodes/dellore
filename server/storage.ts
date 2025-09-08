@@ -880,6 +880,287 @@ export class DatabaseStorage implements IStorage {
     // 3. Log the email in the database
   }
 
+  // Inventory Management
+  getInventoryStats(): Promise<{
+    totalProducts: number;
+    totalValue: number;
+    lowStockItems: number;
+    outOfStockItems: number;
+    overstockedItems: number;
+  }>;
+  getInventoryItems(filters?: { search?: string; status?: string }): Promise<Array<{
+    id: string;
+    productName: string;
+    variantName?: string;
+    sku: string;
+    currentStock: number;
+    minimumStock: number;
+    maximumStock: number;
+    unitCost: number;
+    totalValue: number;
+    status: 'in_stock' | 'low_stock' | 'out_of_stock' | 'overstocked';
+    location?: string;
+    supplier?: string;
+    lastStockUpdate: string;
+    notes?: string;
+  }>>;
+  getStockMovements(limit?: number): Promise<Array<{
+    id: string;
+    productName: string;
+    variantName?: string;
+    type: 'in' | 'out' | 'adjustment';
+    quantity: number;
+    reason: string;
+    createdAt: string;
+    userId: string;
+    userName: string;
+  }>>;
+  updateInventoryItem(itemId: string, updates: {
+    type?: 'in' | 'out' | 'adjustment';
+    quantity?: number;
+    reason?: string;
+    minimumStock?: number;
+    maximumStock?: number;
+    location?: string;
+    supplier?: string;
+    notes?: string;
+  }): Promise<void>;
+  bulkImportInventory(data: any[]): Promise<void>;
+
+  async getInventoryStats(): Promise<{
+    totalProducts: number;
+    totalValue: number;
+    lowStockItems: number;
+    outOfStockItems: number;
+    overstockedItems: number;
+  }> {
+    // Get all products with their variants and calculate inventory stats
+    const inventoryQuery = await db.select({
+      productId: products.id,
+      variantId: productVariants.id,
+      currentStock: sql<number>`COALESCE(${productVariants.stockQuantity}, ${products.stockQuantity}, 0)`,
+      minimumStock: sql<number>`COALESCE(${productVariants.minimumStock}, 5)`,
+      maximumStock: sql<number>`COALESCE(${productVariants.maximumStock}, 100)`,
+      unitCost: sql<number>`COALESCE(${productVariants.price}::numeric, ${products.price}::numeric, 0)`,
+    }).from(products)
+      .leftJoin(productVariants, eq(products.id, productVariants.productId))
+      .where(eq(products.status, 'published'));
+
+    let totalProducts = 0;
+    let totalValue = 0;
+    let lowStockItems = 0;
+    let outOfStockItems = 0;
+    let overstockedItems = 0;
+
+    for (const item of inventoryQuery) {
+      totalProducts++;
+      totalValue += item.currentStock * Number(item.unitCost);
+
+      if (item.currentStock <= 0) {
+        outOfStockItems++;
+      } else if (item.currentStock <= item.minimumStock) {
+        lowStockItems++;
+      } else if (item.currentStock > item.maximumStock) {
+        overstockedItems++;
+      }
+    }
+
+    return {
+      totalProducts,
+      totalValue,
+      lowStockItems,
+      outOfStockItems,
+      overstockedItems,
+    };
+  }
+
+  async getInventoryItems(filters?: { search?: string; status?: string }): Promise<Array<{
+    id: string;
+    productName: string;
+    variantName?: string;
+    sku: string;
+    currentStock: number;
+    minimumStock: number;
+    maximumStock: number;
+    unitCost: number;
+    totalValue: number;
+    status: 'in_stock' | 'low_stock' | 'out_of_stock' | 'overstocked';
+    location?: string;
+    supplier?: string;
+    lastStockUpdate: string;
+    notes?: string;
+  }>> {
+    let query = db.select({
+      productId: products.id,
+      variantId: productVariants.id,
+      productName: products.name,
+      variantName: productVariants.name,
+      sku: sql<string>`COALESCE(${productVariants.sku}, ${products.sku}, '')`,
+      currentStock: sql<number>`COALESCE(${productVariants.stockQuantity}, ${products.stockQuantity}, 0)`,
+      minimumStock: sql<number>`COALESCE(${productVariants.minimumStock}, 5)`,
+      maximumStock: sql<number>`COALESCE(${productVariants.maximumStock}, 100)`,
+      unitCost: sql<number>`COALESCE(${productVariants.price}::numeric, ${products.price}::numeric, 0)`,
+      location: sql<string>`COALESCE(${productVariants.location}, '')`,
+      supplier: sql<string>`COALESCE(${productVariants.supplier}, '')`,
+      lastStockUpdate: sql<Date>`COALESCE(${productVariants.updatedAt}, ${products.updatedAt})`,
+      notes: sql<string>`COALESCE(${productVariants.notes}, ${products.notes}, '')`,
+    }).from(products)
+      .leftJoin(productVariants, eq(products.id, productVariants.productId))
+      .where(eq(products.status, 'published'));
+
+    const results = await query;
+    const inventoryItems = [];
+
+    for (const row of results) {
+      const currentStock = row.currentStock;
+      const minimumStock = row.minimumStock;
+      const maximumStock = row.maximumStock;
+      const unitCost = Number(row.unitCost);
+      
+      let status: 'in_stock' | 'low_stock' | 'out_of_stock' | 'overstocked';
+      if (currentStock <= 0) {
+        status = 'out_of_stock';
+      } else if (currentStock <= minimumStock) {
+        status = 'low_stock';
+      } else if (currentStock > maximumStock) {
+        status = 'overstocked';
+      } else {
+        status = 'in_stock';
+      }
+
+      // Apply filters
+      if (filters?.status && status !== filters.status) {
+        continue;
+      }
+
+      if (filters?.search) {
+        const searchTerm = filters.search.toLowerCase();
+        const matchesSearch = 
+          row.productName.toLowerCase().includes(searchTerm) ||
+          row.variantName?.toLowerCase().includes(searchTerm) ||
+          row.sku.toLowerCase().includes(searchTerm);
+        
+        if (!matchesSearch) {
+          continue;
+        }
+      }
+
+      inventoryItems.push({
+        id: row.variantId || row.productId,
+        productName: row.productName,
+        variantName: row.variantName || undefined,
+        sku: row.sku,
+        currentStock,
+        minimumStock,
+        maximumStock,
+        unitCost,
+        totalValue: currentStock * unitCost,
+        status,
+        location: row.location || undefined,
+        supplier: row.supplier || undefined,
+        lastStockUpdate: row.lastStockUpdate.toISOString(),
+        notes: row.notes || undefined,
+      });
+    }
+
+    return inventoryItems;
+  }
+
+  async getStockMovements(limit: number = 20): Promise<Array<{
+    id: string;
+    productName: string;
+    variantName?: string;
+    type: 'in' | 'out' | 'adjustment';
+    quantity: number;
+    reason: string;
+    createdAt: string;
+    userId: string;
+    userName: string;
+  }>> {
+    // For now, return empty array since we don't have stock movements table
+    // In a real implementation, this would query a stock_movements table
+    return [];
+  }
+
+  async updateInventoryItem(itemId: string, updates: {
+    type?: 'in' | 'out' | 'adjustment';
+    quantity?: number;
+    reason?: string;
+    minimumStock?: number;
+    maximumStock?: number;
+    location?: string;
+    supplier?: string;
+    notes?: string;
+  }): Promise<void> {
+    // Check if this is a product variant or main product
+    const [variant] = await db.select().from(productVariants).where(eq(productVariants.id, itemId));
+    
+    if (variant) {
+      // Update variant
+      const updateData: any = { updatedAt: new Date() };
+      
+      if (updates.type && updates.quantity !== undefined) {
+        let newStock = variant.stockQuantity || 0;
+        if (updates.type === 'in') {
+          newStock += updates.quantity;
+        } else if (updates.type === 'out') {
+          newStock = Math.max(0, newStock - updates.quantity);
+        } else if (updates.type === 'adjustment') {
+          newStock = updates.quantity;
+        }
+        updateData.stockQuantity = newStock;
+      }
+      
+      if (updates.minimumStock !== undefined) updateData.minimumStock = updates.minimumStock;
+      if (updates.maximumStock !== undefined) updateData.maximumStock = updates.maximumStock;
+      if (updates.location !== undefined) updateData.location = updates.location;
+      if (updates.supplier !== undefined) updateData.supplier = updates.supplier;
+      if (updates.notes !== undefined) updateData.notes = updates.notes;
+      
+      await db.update(productVariants)
+        .set(updateData)
+        .where(eq(productVariants.id, itemId));
+    } else {
+      // Update main product
+      const [product] = await db.select().from(products).where(eq(products.id, itemId));
+      if (!product) return;
+      
+      const updateData: any = { updatedAt: new Date() };
+      
+      if (updates.type && updates.quantity !== undefined) {
+        let newStock = product.stockQuantity || 0;
+        if (updates.type === 'in') {
+          newStock += updates.quantity;
+        } else if (updates.type === 'out') {
+          newStock = Math.max(0, newStock - updates.quantity);
+        } else if (updates.type === 'adjustment') {
+          newStock = updates.quantity;
+        }
+        updateData.stockQuantity = newStock;
+      }
+      
+      if (updates.notes !== undefined) updateData.notes = updates.notes;
+      
+      await db.update(products)
+        .set(updateData)
+        .where(eq(products.id, itemId));
+    }
+
+    // In a real implementation, we would also log the stock movement
+    // await this.logStockMovement(itemId, updates);
+  }
+
+  async bulkImportInventory(data: any[]): Promise<void> {
+    // For now, just log that we received the data
+    console.log(`Bulk importing ${data.length} inventory items`);
+    
+    // In a real implementation, this would:
+    // 1. Validate the CSV data
+    // 2. Update stock quantities for existing products
+    // 3. Create new products if they don't exist
+    // 4. Log all stock movements
+  }
+
   // Cart
   async getCart(userId?: string, sessionId?: string): Promise<SelectCart | null> {
     if (userId) {

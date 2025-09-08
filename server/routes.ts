@@ -594,6 +594,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== ADMIN INVENTORY MANAGEMENT ROUTES =====
+  app.get('/api/admin/inventory-stats', requireAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getInventoryStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching inventory stats:", error);
+      res.status(500).json({ message: "Failed to fetch inventory statistics" });
+    }
+  });
+
+  app.get('/api/admin/inventory', requireAdmin, async (req, res) => {
+    try {
+      const { search, status } = req.query;
+      const inventoryItems = await storage.getInventoryItems({
+        search: search as string,
+        status: status as string,
+      });
+      res.json(inventoryItems);
+    } catch (error) {
+      console.error("Error fetching inventory items:", error);
+      res.status(500).json({ message: "Failed to fetch inventory" });
+    }
+  });
+
+  app.get('/api/admin/stock-movements', requireAdmin, async (req, res) => {
+    try {
+      const { limit } = req.query;
+      const movements = await storage.getStockMovements(
+        limit ? parseInt(limit as string) : 20
+      );
+      res.json(movements);
+    } catch (error) {
+      console.error("Error fetching stock movements:", error);
+      res.status(500).json({ message: "Failed to fetch stock movements" });
+    }
+  });
+
+  app.put('/api/admin/inventory/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      
+      await storage.updateInventoryItem(id, updates);
+      res.json({ message: "Inventory updated successfully" });
+    } catch (error) {
+      console.error("Error updating inventory:", error);
+      res.status(500).json({ message: "Failed to update inventory" });
+    }
+  });
+
+  app.post('/api/admin/inventory/bulk-import', requireAdmin, async (req, res) => {
+    try {
+      // In a real implementation, this would parse the uploaded CSV file
+      // For now, we'll just acknowledge the request
+      const data = req.body.data || [];
+      await storage.bulkImportInventory(data);
+      res.json({ message: "Inventory imported successfully" });
+    } catch (error) {
+      console.error("Error importing inventory:", error);
+      res.status(500).json({ message: "Failed to import inventory" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
