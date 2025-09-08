@@ -81,8 +81,12 @@ export function Footer() {
               }}
             >
               <Link href="/">
-                <a className="text-3xl font-display font-light mb-6 bg-gradient-to-r from-white via-gray-200 to-white bg-clip-text text-transparent block" data-testid="logo-footer">
-                  Dellore
+                <a className="block mb-6" data-testid="logo-footer">
+                  <img 
+                    src="@assets/Dellore_1757297270011.jpg" 
+                    alt="Dellore" 
+                    className="h-8 opacity-90 hover:opacity-100 transition-opacity duration-300 filter invert"
+                  />
                 </a>
               </Link>
               <p className="text-gray-300 max-w-md leading-relaxed mb-8" data-testid="text-brand-footer">
