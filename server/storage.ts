@@ -59,15 +59,44 @@ export interface IStorage {
   
   // Collections
   getCollections(): Promise<SelectCollection[]>;
-  getAdminCollections(filters?: { search?: string }): Promise<SelectCollection[]>;
   getCollection(id: string): Promise<SelectCollection | null>;
-  createCollection(collection: InsertCollection): Promise<SelectCollection>;
-  updateCollection(id: string, collection: Partial<InsertCollection>): Promise<SelectCollection>;
-  deleteCollection(id: string): Promise<void>;
-  getCollectionStats(): Promise<Record<string, { productCount: number; totalValue: number }>>;
   
   // Featured Products
   getFeaturedProducts(): Promise<(SelectFeaturedProduct & { product: SelectProduct })[]>;
+
+  // Dashboard Analytics
+  getDashboardStats(): Promise<{
+    totalRevenue: number;
+    totalOrders: number;
+    totalCustomers: number;
+    totalProducts: number;
+    revenueGrowth: number;
+    orderGrowth: number;
+    customerGrowth: number;
+    averageOrderValue: number;
+  }>;
+  getTopProducts(): Promise<Array<{
+    id: string;
+    name: string;
+    image: string;
+    sales: number;
+    revenue: number;
+    unitsSold: number;
+  }>>;
+  getRecentOrders(): Promise<Array<{
+    id: string;
+    customerName: string;
+    customerEmail: string;
+    total: number;
+    status: string;
+    createdAt: string;
+    itemCount: number;
+  }>>;
+  getSalesChartData(): Promise<Array<{
+    date: string;
+    revenue: number;
+    orders: number;
+  }>>;
   
   // Cart
   getCart(userId?: string, sessionId?: string): Promise<SelectCart | null>;
@@ -285,76 +314,9 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(collections).where(eq(collections.isActive, true)).orderBy(asc(collections.sortOrder));
   }
 
-  async getAdminCollections(filters?: { search?: string }): Promise<SelectCollection[]> {
-    let conditions = [];
-    
-    // Search functionality
-    if (filters?.search) {
-      const searchTerm = `%${filters.search.toLowerCase()}%`;
-      conditions.push(sql`(LOWER(${collections.name}) LIKE ${searchTerm} OR LOWER(${collections.description}) LIKE ${searchTerm})`);
-    }
-    
-    // Build query
-    let query = db.select().from(collections);
-    
-    if (conditions.length > 0) {
-      query = query.where(and(...conditions));
-    }
-    
-    return await query.orderBy(desc(collections.createdAt));
-  }
-
   async getCollection(id: string): Promise<SelectCollection | null> {
     const [collection] = await db.select().from(collections).where(eq(collections.id, id));
     return collection || null;
-  }
-
-  async createCollection(collection: InsertCollection): Promise<SelectCollection> {
-    const [newCollection] = await db.insert(collections).values({
-      ...collection,
-      id: sql`gen_random_uuid()`,
-      slug: collection.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
-    }).returning();
-    return newCollection;
-  }
-
-  async updateCollection(id: string, collection: Partial<InsertCollection>): Promise<SelectCollection> {
-    const [updatedCollection] = await db
-      .update(collections)
-      .set({
-        ...collection,
-        slug: collection.name ? collection.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') : undefined,
-        updatedAt: new Date(),
-      })
-      .where(eq(collections.id, id))
-      .returning();
-    return updatedCollection;
-  }
-
-  async deleteCollection(id: string): Promise<void> {
-    await db.delete(collections).where(eq(collections.id, id));
-  }
-
-  async getCollectionStats(): Promise<Record<string, { productCount: number; totalValue: number }>> {
-    const stats = await db
-      .select({
-        collectionId: products.collectionId,
-        productCount: count(products.id),
-        totalValue: sql<number>`COALESCE(SUM(${products.basePrice}::numeric), 0)`,
-      })
-      .from(products)
-      .where(eq(products.isActive, true))
-      .groupBy(products.collectionId);
-
-    return stats.reduce((acc, stat) => {
-      if (stat.collectionId) {
-        acc[stat.collectionId] = {
-          productCount: stat.productCount,
-          totalValue: Number(stat.totalValue),
-        };
-      }
-      return acc;
-    }, {} as Record<string, { productCount: number; totalValue: number }>);
   }
 
   // Featured Products
@@ -374,6 +336,175 @@ export class DatabaseStorage implements IStorage {
     return result.map(row => ({
       ...row,
       product: row.product!
+    }));
+  }
+
+  // Dashboard Analytics
+  async getDashboardStats(): Promise<{
+    totalRevenue: number;
+    totalOrders: number;
+    totalCustomers: number;
+    totalProducts: number;
+    revenueGrowth: number;
+    orderGrowth: number;
+    customerGrowth: number;
+    averageOrderValue: number;
+  }> {
+    // Current period stats
+    const [currentStats] = await db.select({
+      totalRevenue: sql<number>`COALESCE(SUM(${orders.total}::numeric), 0)`,
+      totalOrders: count(orders.id),
+    }).from(orders)
+      .where(sql`${orders.createdAt} >= NOW() - INTERVAL '30 days'`);
+
+    // Previous period stats for growth calculation
+    const [previousStats] = await db.select({
+      totalRevenue: sql<number>`COALESCE(SUM(${orders.total}::numeric), 0)`,
+      totalOrders: count(orders.id),
+    }).from(orders)
+      .where(sql`${orders.createdAt} >= NOW() - INTERVAL '60 days' AND ${orders.createdAt} < NOW() - INTERVAL '30 days'`);
+
+    // Customer stats
+    const [customerStats] = await db.select({
+      totalCustomers: count(users.id),
+    }).from(users)
+      .where(sql`${users.createdAt} >= NOW() - INTERVAL '30 days'`);
+
+    const [previousCustomerStats] = await db.select({
+      totalCustomers: count(users.id),
+    }).from(users)
+      .where(sql`${users.createdAt} >= NOW() - INTERVAL '60 days' AND ${users.createdAt} < NOW() - INTERVAL '30 days'`);
+
+    // Product count
+    const [productStats] = await db.select({
+      totalProducts: count(products.id),
+    }).from(products)
+      .where(eq(products.isActive, true));
+
+    // Calculate growth percentages
+    const revenueGrowth = previousStats.totalRevenue > 0 
+      ? ((Number(currentStats.totalRevenue) - Number(previousStats.totalRevenue)) / Number(previousStats.totalRevenue)) * 100
+      : 0;
+
+    const orderGrowth = previousStats.totalOrders > 0
+      ? ((currentStats.totalOrders - previousStats.totalOrders) / previousStats.totalOrders) * 100
+      : 0;
+
+    const customerGrowth = previousCustomerStats.totalCustomers > 0
+      ? ((customerStats.totalCustomers - previousCustomerStats.totalCustomers) / previousCustomerStats.totalCustomers) * 100
+      : 0;
+
+    const averageOrderValue = currentStats.totalOrders > 0 
+      ? Number(currentStats.totalRevenue) / currentStats.totalOrders 
+      : 0;
+
+    return {
+      totalRevenue: Number(currentStats.totalRevenue),
+      totalOrders: currentStats.totalOrders,
+      totalCustomers: customerStats.totalCustomers,
+      totalProducts: productStats.totalProducts,
+      revenueGrowth,
+      orderGrowth,
+      customerGrowth,
+      averageOrderValue,
+    };
+  }
+
+  async getTopProducts(): Promise<Array<{
+    id: string;
+    name: string;
+    image: string;
+    sales: number;
+    revenue: number;
+    unitsSold: number;
+  }>> {
+    const result = await db.select({
+      id: products.id,
+      name: products.name,
+      image: products.imageUrl,
+      sales: count(orderItems.id),
+      revenue: sql<number>`COALESCE(SUM(${orderItems.price}::numeric * ${orderItems.quantity}), 0)`,
+      unitsSold: sql<number>`COALESCE(SUM(${orderItems.quantity}), 0)`,
+    }).from(products)
+      .leftJoin(orderItems, eq(products.id, orderItems.productId))
+      .leftJoin(orders, eq(orderItems.orderId, orders.id))
+      .where(and(
+        eq(products.isActive, true),
+        sql`${orders.createdAt} >= NOW() - INTERVAL '30 days'`
+      ))
+      .groupBy(products.id, products.name, products.imageUrl)
+      .orderBy(desc(sql`COALESCE(SUM(${orderItems.price}::numeric * ${orderItems.quantity}), 0)`))
+      .limit(10);
+
+    return result.map(row => ({
+      id: row.id,
+      name: row.name,
+      image: row.image || '',
+      sales: row.sales,
+      revenue: Number(row.revenue),
+      unitsSold: Number(row.unitsSold),
+    }));
+  }
+
+  async getRecentOrders(): Promise<Array<{
+    id: string;
+    customerName: string;
+    customerEmail: string;
+    total: number;
+    status: string;
+    createdAt: string;
+    itemCount: number;
+  }>> {
+    const result = await db.select({
+      id: orders.id,
+      customerName: sql<string>`CASE 
+        WHEN ${users.name} IS NOT NULL THEN ${users.name}
+        ELSE COALESCE(${orders.guestName}, 'Guest Customer')
+      END`,
+      customerEmail: sql<string>`CASE 
+        WHEN ${users.email} IS NOT NULL THEN ${users.email}
+        ELSE COALESCE(${orders.guestEmail}, 'guest@example.com')
+      END`,
+      total: orders.total,
+      status: orders.status,
+      createdAt: orders.createdAt,
+      itemCount: sql<number>`COALESCE(SUM(${orderItems.quantity}), 0)`,
+    }).from(orders)
+      .leftJoin(users, eq(orders.userId, users.id))
+      .leftJoin(orderItems, eq(orders.id, orderItems.orderId))
+      .groupBy(orders.id, users.name, users.email, orders.guestName, orders.guestEmail, orders.total, orders.status, orders.createdAt)
+      .orderBy(desc(orders.createdAt))
+      .limit(10);
+
+    return result.map(row => ({
+      id: row.id,
+      customerName: row.customerName,
+      customerEmail: row.customerEmail,
+      total: Number(row.total),
+      status: row.status,
+      createdAt: row.createdAt.toISOString(),
+      itemCount: Number(row.itemCount),
+    }));
+  }
+
+  async getSalesChartData(): Promise<Array<{
+    date: string;
+    revenue: number;
+    orders: number;
+  }>> {
+    const result = await db.select({
+      date: sql<string>`DATE(${orders.createdAt})`,
+      revenue: sql<number>`COALESCE(SUM(${orders.total}::numeric), 0)`,
+      orders: count(orders.id),
+    }).from(orders)
+      .where(sql`${orders.createdAt} >= NOW() - INTERVAL '30 days'`)
+      .groupBy(sql`DATE(${orders.createdAt})`)
+      .orderBy(sql`DATE(${orders.createdAt})`);
+
+    return result.map(row => ({
+      date: row.date,
+      revenue: Number(row.revenue),
+      orders: row.orders,
     }));
   }
 
