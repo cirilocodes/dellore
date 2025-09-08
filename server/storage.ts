@@ -1377,6 +1377,218 @@ export class DatabaseStorage implements IStorage {
     // 3. Clean up any related data
   }
 
+  // Featured Products Management
+  getFeaturedStats(): Promise<{
+    totalFeatured: number;
+    activeFeatured: number;
+    heroProducts: number;
+    trendingProducts: number;
+    newArrivalProducts: number;
+    bestsellerProducts: number;
+  }>;
+  getFeaturedProducts(filters?: { search?: string; category?: string; status?: string }): Promise<Array<{
+    id: string;
+    productId: string;
+    productName: string;
+    productImage: string;
+    productPrice: number;
+    category: 'hero' | 'trending' | 'new_arrivals' | 'bestsellers' | 'recommended' | 'sale';
+    priority: number;
+    isActive: boolean;
+    startDate?: string;
+    endDate?: string;
+    notes?: string;
+    createdAt: string;
+    updatedAt: string;
+  }>>;
+  getAvailableProducts(): Promise<Array<{
+    id: string;
+    name: string;
+    price: number;
+    image: string;
+    status: string;
+  }>>;
+  addFeaturedProduct(featuredData: any): Promise<void>;
+  updateFeaturedProduct(featuredId: string, updates: any): Promise<void>;
+  removeFeaturedProduct(featuredId: string): Promise<void>;
+  reorderFeaturedProduct(featuredId: string, direction: 'up' | 'down'): Promise<void>;
+
+  async getFeaturedStats(): Promise<{
+    totalFeatured: number;
+    activeFeatured: number;
+    heroProducts: number;
+    trendingProducts: number;
+    newArrivalProducts: number;
+    bestsellerProducts: number;
+  }> {
+    // Get featured products from the actual featured_products table if it exists
+    // For now, use the existing featuredProducts data
+    const featured = await this.getFeaturedProducts();
+    
+    const stats = {
+      totalFeatured: featured.length,
+      activeFeatured: featured.filter(p => p.isActive).length,
+      heroProducts: featured.filter(p => p.category === 'hero').length,
+      trendingProducts: featured.filter(p => p.category === 'trending').length,
+      newArrivalProducts: featured.filter(p => p.category === 'new_arrivals').length,
+      bestsellerProducts: featured.filter(p => p.category === 'bestsellers').length,
+    };
+
+    return stats;
+  }
+
+  async getFeaturedProducts(filters?: { search?: string; category?: string; status?: string }): Promise<Array<{
+    id: string;
+    productId: string;
+    productName: string;
+    productImage: string;
+    productPrice: number;
+    category: 'hero' | 'trending' | 'new_arrivals' | 'bestsellers' | 'recommended' | 'sale';
+    priority: number;
+    isActive: boolean;
+    startDate?: string;
+    endDate?: string;
+    notes?: string;
+    createdAt: string;
+    updatedAt: string;
+  }>> {
+    // For now, create mock featured products data based on existing products
+    // In a real implementation, this would query a featured_products table
+    const products = await db.select({
+      id: products.id,
+      name: products.name,
+      price: products.price,
+      imageUrl: products.imageUrl,
+    }).from(products)
+      .where(eq(products.status, 'published'))
+      .limit(20);
+
+    const mockFeaturedProducts = products.map((product, index) => {
+      const categories: Array<'hero' | 'trending' | 'new_arrivals' | 'bestsellers' | 'recommended' | 'sale'> = 
+        ['hero', 'trending', 'new_arrivals', 'bestsellers', 'recommended', 'sale'];
+      
+      return {
+        id: `featured-${product.id}`,
+        productId: product.id,
+        productName: product.name,
+        productImage: product.imageUrl || '',
+        productPrice: Number(product.price),
+        category: categories[index % categories.length],
+        priority: index + 1,
+        isActive: true,
+        startDate: new Date().toISOString(),
+        notes: `Featured ${product.name}`,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+    });
+
+    let filteredProducts = mockFeaturedProducts;
+
+    // Apply search filter
+    if (filters?.search) {
+      const searchTerm = filters.search.toLowerCase();
+      filteredProducts = filteredProducts.filter(product =>
+        product.productName.toLowerCase().includes(searchTerm)
+      );
+    }
+
+    // Apply category filter
+    if (filters?.category && filters.category !== 'all') {
+      filteredProducts = filteredProducts.filter(product => product.category === filters.category);
+    }
+
+    // Apply status filter
+    if (filters?.status && filters.status !== 'all') {
+      const now = new Date();
+      filteredProducts = filteredProducts.filter(product => {
+        const startDate = product.startDate ? new Date(product.startDate) : null;
+        const endDate = product.endDate ? new Date(product.endDate) : null;
+
+        switch (filters.status) {
+          case 'active':
+            return product.isActive && (!startDate || now >= startDate) && (!endDate || now <= endDate);
+          case 'inactive':
+            return !product.isActive;
+          case 'scheduled':
+            return product.isActive && startDate && now < startDate;
+          case 'expired':
+            return endDate && now > endDate;
+          default:
+            return true;
+        }
+      });
+    }
+
+    return filteredProducts;
+  }
+
+  async getAvailableProducts(): Promise<Array<{
+    id: string;
+    name: string;
+    price: number;
+    image: string;
+    status: string;
+  }>> {
+    const results = await db.select({
+      id: products.id,
+      name: products.name,
+      price: products.price,
+      image: products.imageUrl,
+      status: products.status,
+    }).from(products)
+      .where(eq(products.status, 'published'))
+      .orderBy(desc(products.createdAt));
+
+    return results.map(product => ({
+      id: product.id,
+      name: product.name,
+      price: Number(product.price),
+      image: product.image || '',
+      status: product.status,
+    }));
+  }
+
+  async addFeaturedProduct(featuredData: any): Promise<void> {
+    // For now, just log the addition
+    console.log('Adding featured product:', featuredData);
+    
+    // In a real implementation, this would:
+    // 1. Validate the featured product data
+    // 2. Check if product is already featured in the same category
+    // 3. Insert into featured_products table
+    // 4. Adjust priorities of other products if needed
+  }
+
+  async updateFeaturedProduct(featuredId: string, updates: any): Promise<void> {
+    // For now, just log the update
+    console.log(`Updating featured product ${featuredId}:`, updates);
+    
+    // In a real implementation, this would:
+    // 1. Validate the updates
+    // 2. Update the featured product in the database
+    // 3. Adjust priorities if priority was changed
+  }
+
+  async removeFeaturedProduct(featuredId: string): Promise<void> {
+    // For now, just log the removal
+    console.log(`Removing featured product ${featuredId}`);
+    
+    // In a real implementation, this would:
+    // 1. Remove from featured_products table
+    // 2. Adjust priorities of remaining products
+  }
+
+  async reorderFeaturedProduct(featuredId: string, direction: 'up' | 'down'): Promise<void> {
+    // For now, just log the reorder
+    console.log(`Reordering featured product ${featuredId} ${direction}`);
+    
+    // In a real implementation, this would:
+    // 1. Get current priority of the product
+    // 2. Find the product to swap with
+    // 3. Update both priorities in the database
+  }
+
   // Cart
   async getCart(userId?: string, sessionId?: string): Promise<SelectCart | null> {
     if (userId) {

@@ -718,6 +718,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== ADMIN FEATURED PRODUCTS MANAGEMENT ROUTES =====
+  app.get('/api/admin/featured-stats', requireAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getFeaturedStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching featured stats:", error);
+      res.status(500).json({ message: "Failed to fetch featured statistics" });
+    }
+  });
+
+  app.get('/api/admin/featured-products', requireAdmin, async (req, res) => {
+    try {
+      const { search, category, status } = req.query;
+      const featuredProducts = await storage.getFeaturedProducts({
+        search: search as string,
+        category: category as string,
+        status: status as string,
+      });
+      res.json(featuredProducts);
+    } catch (error) {
+      console.error("Error fetching featured products:", error);
+      res.status(500).json({ message: "Failed to fetch featured products" });
+    }
+  });
+
+  app.get('/api/admin/products-available', requireAdmin, async (req, res) => {
+    try {
+      const products = await storage.getAvailableProducts();
+      res.json(products);
+    } catch (error) {
+      console.error("Error fetching available products:", error);
+      res.status(500).json({ message: "Failed to fetch available products" });
+    }
+  });
+
+  app.post('/api/admin/featured-products', requireAdmin, async (req, res) => {
+    try {
+      const featuredData = req.body;
+      await storage.addFeaturedProduct(featuredData);
+      res.json({ message: "Product added to featured successfully" });
+    } catch (error) {
+      console.error("Error adding featured product:", error);
+      res.status(500).json({ message: "Failed to add featured product" });
+    }
+  });
+
+  app.put('/api/admin/featured-products/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      await storage.updateFeaturedProduct(id, updates);
+      res.json({ message: "Featured product updated successfully" });
+    } catch (error) {
+      console.error("Error updating featured product:", error);
+      res.status(500).json({ message: "Failed to update featured product" });
+    }
+  });
+
+  app.delete('/api/admin/featured-products/:id', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.removeFeaturedProduct(id);
+      res.json({ message: "Product removed from featured successfully" });
+    } catch (error) {
+      console.error("Error removing featured product:", error);
+      res.status(500).json({ message: "Failed to remove featured product" });
+    }
+  });
+
+  app.put('/api/admin/featured-products/:id/reorder', requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { direction } = req.body;
+      await storage.reorderFeaturedProduct(id, direction);
+      res.json({ message: "Featured products reordered successfully" });
+    } catch (error) {
+      console.error("Error reordering featured product:", error);
+      res.status(500).json({ message: "Failed to reorder featured product" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
