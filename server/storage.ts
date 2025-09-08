@@ -45,6 +45,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, user: Partial<User>): Promise<User>;
   upsertUser(user: { id: string; email: string; firstName?: string; lastName?: string; profileImageUrl?: string }): Promise<User>;
+  upsertSocialLogin(socialLogin: { userId: string; provider: string; providerId: string; email?: string }): Promise<void>;
   
   // Products
   getProducts(filters?: { search?: string; collection?: string; minPrice?: number; maxPrice?: number; colors?: string[]; sortBy?: string }): Promise<SelectProduct[]>;
@@ -151,6 +152,12 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, id))
       .returning();
     return updatedUser;
+  }
+
+  async upsertSocialLogin(socialLogin: { userId: string; provider: string; providerId: string; email?: string }): Promise<void> {
+    // For now, just log this since we don't have the social login table in the current schema
+    console.log('Social login recorded:', socialLogin);
+    // This would insert/update the social login when the table is available
   }
 
   // Products

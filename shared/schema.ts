@@ -85,6 +85,18 @@ export const socialLogins = pgTable("social_logins", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Guest users table for checkout without registration
+export const guestUsers = pgTable("guest_users", {
+  id: uuid("id").primaryKey(),
+  email: varchar("email").notNull(),
+  firstName: varchar("first_name").notNull(),
+  lastName: varchar("last_name").notNull(),
+  phone: varchar("phone"),
+  sessionId: varchar("session_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  convertedAt: timestamp("converted_at"), // When guest becomes registered user
+});
+
 // Collections table
 export const collections = pgTable("collections", {
   id: uuid("id").primaryKey(),

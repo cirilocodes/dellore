@@ -317,6 +317,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Guest checkout - create guest user
+  app.post('/api/guest/create', async (req, res) => {
+    try {
+      const { email, firstName, lastName, phone } = req.body;
+      const sessionId = req.sessionID;
+      
+      const guestUser = await storage.createGuestUser({
+        email,
+        firstName,
+        lastName,
+        phone,
+        sessionId,
+      });
+
+      res.json({ 
+        message: "Guest checkout session created",
+        guestId: guestUser.id,
+        sessionId 
+      });
+    } catch (error) {
+      console.error("Error creating guest user:", error);
+      res.status(500).json({ message: "Failed to create guest checkout session" });
+    }
+  });
+
   // Order operations
   app.get('/api/orders', isAuthenticated, async (req, res) => {
     try {
